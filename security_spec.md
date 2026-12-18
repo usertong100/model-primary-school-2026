@@ -10,6 +10,8 @@
 6. **URL Safety**: Link `url` fields must be empty or match `^https?://.*$` (`javascript:` and `data:` are rejected).
 7. **Atomic Document/Payload Pairing**: Creating an `IndicatorDocument` with `hasPayload == true` requires its matching `DocumentPayload` to exist in the same write batch (`existsAfter`). Deleting it requires the payload to be removed in the same write batch (`!existsAfter`).
 8. **Payload Size & Listing**: `documentPayloads` disables `allow list` so payloads are only fetched individually by ID. UTF-8 HTML payloads cap at 250,000 chars; binary `Bytes` payloads cap at 700,000 bytes.
+9. **Custom Folders**: `/users/{userId}/folders/{folderId}` requires the workspace Master Gate, owner-only access, validated `name` (1..120), `parentStandard` (-1..4), and `color` enum.
+10. **Activity Timestamps**: Optional `lastOpenedAt` and `lastEditedAt` on `IndicatorDocument` are validated strictly against `request.time` whenever created or updated.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 

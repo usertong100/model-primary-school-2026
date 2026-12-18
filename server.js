@@ -12,13 +12,19 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
+});
+
 const envPort = Number(process.env.PORT);
 const nginxPort = Number(process.env.NGINX_PORT);
 const defaultPort = Number(process.env.DEFAULT_APP_PORT) || 3000;
 const PORT = envPort && envPort !== nginxPort ? envPort : defaultPort;
 const HOST = '0.0.0.0';
 
-// Load public Firebase web configuration (used by the browser SDK and to verify ID tokens via Identity Toolkit)
+// Load public Firebase web configuration (used by browser SDK & Identity Toolkit token verification)
 let firebaseWebConfig = null;
 const firebaseConfigPath = path.join(ROOT_DIR, 'firebase-applet-config.json');
 try {
@@ -38,29 +44,126 @@ try {
   console.warn('Could not read firebase-applet-config.json:', err.message);
 }
 
-// Shared Gemini client (server-side only, never exposed to browser)
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+// --- Server-side Gemini API key pool with automatic failover (never logged or returned) ---
+const geminiClients = new Map();
 
+function getGeminiKeyPool() {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_API_KEY_BACKUP,
+    process.env.GEMINI_API_KEY_BACKUP_2,
+  ];
+  const seen = new Set();
+  const pool = [];
+  for (const raw of candidates) {
+    const key = typeof raw === 'string' ? raw.trim() : '';
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      pool.push(key);
+    }
+  }
+  return pool;
+}
+
+function getGeminiClient(apiKey) {
+  if (!geminiClients.has(apiKey)) {
+    if (geminiClients.size > 10) geminiClients.clear();
+    geminiClients.set(
+      apiKey,
+      new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      }),
+    );
+  }
+  return geminiClients.get(apiKey);
+}
+
+function extractErrorStatus(err) {
+  const direct = Number(err?.status || err?.statusCode || err?.error?.code || 0);
+  if (direct >= 400 && direct <= 599) return direct;
+  const msg = String(err?.message || '');
+  if (/API_KEY_INVALID|API key not valid/i.test(msg)) return 400;
+  if (/UNAUTHENTICATED|invalid.*credential/i.test(msg)) return 401;
+  if (/PERMISSION_DENIED|forbidden/i.test(msg)) return 403;
+  if (/RESOURCE_EXHAUSTED|quota|rate.?limit|429/i.test(msg)) return 429;
+  if (/UNAVAILABLE|overloaded|503/i.test(msg)) return 503;
+  if (/DEADLINE_EXCEEDED|timeout|504/i.test(msg)) return 504;
+  return 0;
+}
+
+function shouldFailoverToNextKey(err) {
+  const status = extractErrorStatus(err);
+  if ([401, 403, 429, 500, 502, 503, 504].includes(status)) return true;
+  if (status === 400) {
+    const msg = String(err?.message || '');
+    return /API_KEY_INVALID|API key not valid|expired|suspended|billing/i.test(msg);
+  }
+  return false;
+}
+
+async function createInteractionWithFailover(params) {
+  const pool = getGeminiKeyPool();
+  if (pool.length === 0) {
+    throw Object.assign(
+      new Error('មិនទាន់មាន GEMINI_API_KEY នៅលើម៉ាស៊ីនមេទេ។ សូមបន្ថែមក្នុង Settings > Secrets។'),
+      { status: 503 },
+    );
+  }
+
+  let lastErr = null;
+  for (let idx = 0; idx < pool.length; idx++) {
+    const client = getGeminiClient(pool[idx]);
+    const hasMoreKeys = idx < pool.length - 1;
+    // If another backup key exists, fail over immediately on quota/auth errors; retry transient 5xx once.
+    const maxAttempts = hasMoreKeys ? 1 : 2;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await client.interactions.create(params);
+      } catch (err) {
+        lastErr = err;
+        const status = extractErrorStatus(err);
+        if (hasMoreKeys && shouldFailoverToNextKey(err)) {
+          console.warn(`Gemini key #${idx + 1}/${pool.length} unavailable (status=${status || 'unknown'}); trying backup key.`);
+          break;
+        }
+        const transient = status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+        if (transient && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 900 * attempt));
+          continue;
+        }
+        if (!hasMoreKeys) throw err;
+        break;
+      }
+    }
+  }
+  throw lastErr;
+}
+
+// --- Explicit public file allowlist ---
 const PUBLIC_FILES = new Map([
-  ['/', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/evaluation', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/ប្រព័ន្ធវាយតម្លៃស្តង់ដាសាលាបឋមសិក្សាគំរូ ២០២៦.html', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/public/styles.css', { file: 'public/styles.css', type: 'text/css; charset=utf-8' }],
-  ['/public/app.js', { file: 'public/app.js', type: 'application/javascript; charset=utf-8' }],
-  ['/public/indicators.json', { file: 'public/indicators.json', type: 'application/json; charset=utf-8' }],
-  ['/report-1-1', { file: 'report 1.1.html', type: 'text/html; charset=utf-8' }],
-  ['/report 1.1.html', { file: 'report 1.1.html', type: 'text/html; charset=utf-8' }],
-  ['/report-2-1-2-2', { file: 'report 2.1 & 2.2.html', type: 'text/html; charset=utf-8' }],
-  ['/report 2.1 & 2.2.html', { file: 'report 2.1 & 2.2.html', type: 'text/html; charset=utf-8' }],
-  ['/verification-1-1.pdf', { file: 'ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', type: 'application/pdf' }],
-  ['/ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', { file: 'ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', type: 'application/pdf' }],
+  ['/', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/evaluation', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/ប្រព័ន្ធវាយតម្លៃស្តង់ដាសាលាបឋមសិក្សាគំរូ ២០២៦.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/public/styles.css', { file: 'public/styles.css', type: 'text/css; charset=utf-8', cache: 'no-cache' }],
+  ['/public/utils.js', { file: 'public/utils.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/public/firebase-store.js', { file: 'public/firebase-store.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/public/modals.js', { file: 'public/modals.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/public/archive-view.js', { file: 'public/archive-view.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/public/app.js', { file: 'public/app.js', type: 'application/javascript; charset=utf-8', cache: 'no-cache' }],
+  ['/public/indicators.json', { file: 'public/indicators.json', type: 'application/json; charset=utf-8', cache: 'no-cache' }],
+  ['/public/vendor/jszip.min.js', { file: 'node_modules/jszip/dist/jszip.min.js', type: 'application/javascript; charset=utf-8', cache: 'public, max-age=86400' }],
+  ['/report-1-1', { file: 'report 1.1.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/report 1.1.html', { file: 'report 1.1.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/report-2-1-2-2', { file: 'report 2.1 & 2.2.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/report 2.1 & 2.2.html', { file: 'report 2.1 & 2.2.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/verification-1-1.pdf', { file: 'ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', type: 'application/pdf', cache: 'public, max-age=3600' }],
+  ['/ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', { file: 'ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf', type: 'application/pdf', cache: 'public, max-age=3600' }],
 ]);
 
-// Simple bounded per-user rate limiter for AI requests (20 per 10 minutes)
+// --- Bounded per-user rate limiter for AI requests (20 per 10 minutes) ---
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 20;
 const rateBuckets = new Map();
@@ -133,13 +236,16 @@ function sanitizeGeneratedHtml(html) {
   if (typeof html !== 'string') return '';
   let cleaned = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\b[^>]*\/?>/gi, '')
     .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<iframe\b[^>]*\/?>/gi, '')
     .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, '')
     .replace(/<embed\b[^>]*\/?>/gi, '')
     .replace(/<base\b[^>]*\/?>/gi, '')
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi, '')
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/\b(href|src|action)\s*=\s*(["'])\s*(javascript|vbscript|data:text\/html)[\s\S]*?\2/gi, '$1="#"');
+    .replace(/\b(href|src|action|formaction)\s*=\s*(["'])\s*(javascript|vbscript|data:text\/html)[\s\S]*?\2/gi, '$1="#"')
+    .replace(/\b(href|src|action|formaction)\s*=\s*(javascript|vbscript|data:text\/html)[^\s>]*/gi, '$1="#"');
 
   if (cleaned.length > 240000) {
     cleaned = cleaned.slice(0, 240000);
@@ -200,21 +306,12 @@ function extractTaggedField(text, tag, maxLen) {
   return m ? clampString(m[1], maxLen) : '';
 }
 
-async function createInteractionWithRetry(params, maxAttempts = 2) {
-  let lastErr;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await ai.interactions.create(params);
-    } catch (err) {
-      lastErr = err;
-      const status = Number(err?.status || err?.statusCode || 0);
-      const retryable = status === 429 || status === 500 || status === 503 || status === 504;
-      if (!retryable || attempt === maxAttempts) throw err;
-      await new Promise((r) => setTimeout(r, 800 * attempt));
-    }
-  }
-  throw lastErr;
-}
+const TEMPLATE_GUIDANCE = Object.freeze({
+  report: 'ទម្រង់របាយការណ៍ផ្លូវការ៖ មានក្បាលលិខិតរដ្ឋបាល សេចក្តីផ្តើម តារាងស្ថិតិ/ទិន្នន័យសំខាន់ៗ ការវិភាគលទ្ធផលធៀបនឹងមធ្យោបាយផ្ទៀងផ្ទាត់ បញ្ហាប្រឈម ទិសដៅ/សំណូមពរ និងកន្លែងចុះហត្ថលេខា (អ្នករៀបចំ / នាយកសាលា)។',
+  checklist: 'បញ្ជីផ្ទៀងផ្ទាត់ / តារាងស្ថិតិ៖ មានតារាងលម្អិតដែលរាយចំណុចផ្ទៀងផ្ទាត់នីមួយៗ ប្រអប់គូសធីក (មាន/មិនមាន/កំពុងរៀបចំ) ជួរឈរលេខសម្គាល់ឯកសារភស្តុតាង កាលបរិច្ឆេទ អ្នកទទួលខុសត្រូវ ផ្សេងៗ និងតារាងបូកសរុបចំនួន។',
+  minutes: 'កំណត់ហេតុប្រជុំ / ផែនការសកម្មភាព៖ មានកាលបរិច្ឆេទ ទីកន្លែង ប្រធានអង្គប្រជុំ សមាសភាពចូលរួម របៀបវារៈ ខ្លឹមសារពិភាក្សាតាមចំណុចផ្ទៀងផ្ទាត់ សេចក្តីសម្រេច តារាងផែនការសកម្មភាព (សកម្មភាព/ពេលវេលា/អ្នកទទួលខុសត្រូវ/លទ្ធផលរំពឹង) និងហត្ថលេខា។',
+  letter: 'លិខិតបញ្ជាក់ / ទម្រង់សង្ខេប៖ មានលេខលិខិត កម្មវត្ថុ យោង សេចក្តីបញ្ជាក់ខ្លីច្បាស់លាស់ភ្ជាប់ដោយចំណុចផ្ទៀងផ្ទាត់សង្ខេប តារាងភស្តុតាងភ្ជាប់មកជាមួយ និងត្រា/ហត្ថលេខានាយកសាលា។',
+});
 
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -232,8 +329,8 @@ app.post('/api/ai/documents', async (req, res) => {
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY) {
-      res.status(503).json({ error: 'មិនទាន់មាន GEMINI_API_KEY នៅលើម៉ាស៊ីនមេទេ។ សូមពិនិត្យ Settings > Secrets។' });
+    if (getGeminiKeyPool().length === 0) {
+      res.status(503).json({ error: 'មិនទាន់មាន GEMINI_API_KEY នៅលើម៉ាស៊ីនមេទេ។ សូមបន្ថែមក្នុង Settings > Secrets។' });
       return;
     }
 
@@ -251,12 +348,19 @@ app.post('/api/ai/documents', async (req, res) => {
     const schoolName = clampString(body.schoolName, 200) || 'សាលាបឋមសិក្សា ....................................';
     const academicYear = clampString(body.academicYear, 40) || '២០២៥-២០២៦';
     const siteFocus = ['all', 'moeys', 'plp', 'schools'].includes(body.siteFocus) ? body.siteFocus : 'all';
-    const verificationItems = Array.isArray(body.verificationItems)
-      ? body.verificationItems.filter((x) => typeof x === 'string').slice(0, 15).map((x) => clampString(x, 400)).filter(Boolean)
-      : [];
+    const docTemplate = Object.prototype.hasOwnProperty.call(TEMPLATE_GUIDANCE, body.docTemplate) ? body.docTemplate : 'report';
 
-    if (!indicatorName) {
-      res.status(400).json({ error: 'indicatorName is required.' });
+    const cleanList = (arr) =>
+      Array.isArray(arr)
+        ? arr.filter((x) => typeof x === 'string').slice(0, 15).map((x) => clampString(x, 400)).filter(Boolean)
+        : [];
+
+    const allVerifications = cleanList(body.verificationItems);
+    const selectedVerifications = cleanList(body.selectedVerifications);
+    const targetVerifications = selectedVerifications.length > 0 ? selectedVerifications : allVerifications;
+
+    if (!indicatorName && !standardName) {
+      res.status(400).json({ error: 'standardName or indicatorName is required.' });
       return;
     }
 
@@ -267,30 +371,35 @@ app.post('/api/ai/documents', async (req, res) => {
       schools: 'សាលាបឋមសិក្សាគំរូ និងមន្ទីរ/ការិយាល័យអប់រំ យុវជន និងកីឡានានានៅកម្ពុជា',
     }[siteFocus];
 
-    const verificationBlock = verificationItems.length
-      ? verificationItems.map((v, i) => `${i + 1}. ${v}`).join('\n')
-      : 'មិនមានបញ្ជីបន្ថែម';
+    const verificationBlock = targetVerifications.length
+      ? targetVerifications.map((v, i) => `${i + 1}. ${v}`).join('\n')
+      : 'មិនមានបញ្ជីជាក់លាក់ (សូមផ្តោតលើឯកសារផ្ទៀងផ្ទាត់សំខាន់ៗនៃស្តង់ដា/សូចនាករនេះ)';
+
+    const contextHeader = [
+      standardName ? `ស្តង់ដា៖ ${standardName}` : '',
+      indicatorName ? `សូចនាករ៖ ${indicatorId ? `${indicatorId} ` : ''}${indicatorName}` : '',
+    ].filter(Boolean).join('\n');
 
     if (mode === 'search') {
       const systemInstruction = [
         'អ្នកជាជំនួយការរដ្ឋបាលអប់រំជំនាញផ្នែកស្តង់ដាសាលាបឋមសិក្សាគំរូ នៃក្រសួងអប់រំ យុវជន និងកីឡា (MoEYS) កម្ពុជា។',
-        'ប្រើ Google Search ដើម្បីស្វែងរកឯកសារផ្លូវការ សេចក្តីណែនាំ ទម្រង់របាយការណ៍ គំរូលិខិត ឬប្រភពពាក់ព័ន្ធពិតប្រាកដ។',
-        'ឆ្លើយជាភាសាខ្មែរច្បាស់លាស់ សង្ខេបខ្លីងាយយល់ (ប្រហែល 150-300 ពាក្យ) ដោយរៀបរាប់៖',
-        '1. អ្វីដែលបានរកឃើញពីគេហទំព័រក្រសួង/ស្ថាប័ន/សាលានានា',
-        '2. ធាតុផ្សំសំខាន់ៗដែលគួរមានក្នុងឯកសារផ្ទៀងផ្ទាត់សម្រាប់សូចនាករនេះ',
+        'ភារកិច្ចចម្បងរបស់អ្នកគឺផ្តោតលើ «មធ្យោបាយផ្ទៀងផ្ទាត់» (Means of Verification) ដែលអ្នកប្រើបានជ្រើសរើស។',
+        'ប្រើ Google Search ដើម្បីស្វែងរកឯកសារផ្លូវការ សេចក្តីណែនាំ ទម្រង់របាយការណ៍ តារាងស្ថិតិ គំរូលិខិត ឬប្រភពពិតប្រាកដដែលឆ្លើយតបផ្ទាល់នឹងមធ្យោបាយផ្ទៀងផ្ទាត់នីមួយៗ។',
+        'ឆ្លើយជាភាសាខ្មែរច្បាស់លាស់ រៀបរាប់ជាចំណុច (ប្រហែល 180-350 ពាក្យ)៖',
+        '1. សង្ខេបឯកសារ/ប្រភពដែលរកឃើញពីគេហទំព័រក្រសួង ស្ថាប័ន ឬសាលានានា ដោយផ្គូផ្គងតាមចំណុចមធ្យោបាយផ្ទៀងផ្ទាត់',
+        '2. បញ្ជីភស្តុតាងជាក់ស្តែង និងទម្រង់ដែលសាលាគួររៀបចំទុកក្នុងថតឯកសារ (PDF/Word/Excel/HTML) ដើម្បីឆ្លងការវាយតម្លៃ',
         'កុំប្រឌិត URL ឬអះអាងអំពីឯកសារដែលមិនមានក្នុងលទ្ធផលស្វែងរក។',
       ].join('\n');
 
       const input = [
-        `ស្តង់ដា៖ ${standardName}`,
-        `សូចនាករ៖ ${indicatorId} ${indicatorName}`,
-        `មធ្យោបាយផ្ទៀងផ្ទាត់៖\n${verificationBlock}`,
+        contextHeader,
+        `មធ្យោបាយផ្ទៀងផ្ទាត់ដែលត្រូវផ្តោត (ចំនួន ${targetVerifications.length})៖\n${verificationBlock}`,
         `ប្រភពអាទិភាពសម្រាប់ស្វែងរក៖ ${focusGuidance}`,
         userQuery ? `ពាក្យគន្លឹះ ឬសំណើបន្ថែម៖ ${userQuery}` : '',
-        'សូមស្វែងរកឯកសារគំរូ សេចក្តីណែនាំ ឬទម្រង់របាយការណ៍ពាក់ព័ន្ធ (PDF, Word, Excel, ទំព័រគេហទំព័រ) ហើយសង្ខេបលទ្ធផលជាភាសាខ្មែរ។',
+        'សូមស្វែងរកឯកសារគំរូ សេចក្តីណែនាំ ឬទម្រង់របាយការណ៍ពាក់ព័ន្ធ (PDF, Word, Excel, ទំព័រគេហទំព័រ) ដែលឆ្លើយតបនឹងមធ្យោបាយផ្ទៀងផ្ទាត់ខាងលើ ហើយសង្ខេបជាភាសាខ្មែរ។',
       ].filter(Boolean).join('\n\n');
 
-      const interaction = await createInteractionWithRetry({
+      const interaction = await createInteractionWithFailover({
         model: 'gemini-4-hydrogen',
         input,
         system_instruction: systemInstruction,
@@ -307,9 +416,10 @@ app.post('/api/ai/documents', async (req, res) => {
 
     // mode === 'generate'
     const systemInstruction = [
-      'អ្នកជាអ្នកជំនាញរៀបចំឯកសាររដ្ឋបាល និងទម្រង់របាយការណ៍ស្តង់ដាសាលាបឋមសិក្សាគំរូ នៃក្រសួងអប់រំ យុវជន និងកីឡា (MoEYS) កម្ពុជា។',
+      'អ្នកជាអ្នកជំនាញរៀបចំឯកសាររដ្ឋបាល និងឯកសារផ្ទៀងផ្ទាត់ស្តង់ដាសាលាបឋមសិក្សាគំរូ នៃក្រសួងអប់រំ យុវជន និងកីឡា (MoEYS) កម្ពុជា។',
       'ដំបូងសូមប្រើ Google Search ដើម្បីពិនិត្យទម្រង់ និងសេចក្តីណែនាំពាក់ព័ន្ធពីក្រសួងអប់រំ ឬសាលានានា។',
-      'បន្ទាប់មកសូមបង្កើតទម្រង់ឯកសារ/របាយការណ៍ HTML ពេញលេញមួយដែលស្អាត ត្រឹមត្រូវតាមរដ្ឋបាលខ្មែរ និងអាចបោះពុម្ពលើក្រដាស A4 ឬបើកកែសម្រួលបាន។',
+      'បន្ទាប់មកសូមផលិតឯកសារ HTML ពេញលេញមួយដែលផ្តោតផ្ទាល់លើ «មធ្យោបាយផ្ទៀងផ្ទាត់» ដែលអ្នកប្រើបានជ្រើសរើស — ចំណុចផ្ទៀងផ្ទាត់នីមួយៗត្រូវមានផ្នែក ឬជួរតារាងជាក់ស្តែងសម្រាប់បំពេញទិន្នន័យ និងគូសផ្ទៀងផ្ទាត់។',
+      `ប្រភេទទម្រង់ដែលត្រូវបង្កើត៖ ${TEMPLATE_GUIDANCE[docTemplate]}`,
       'ទម្រង់ចម្លើយត្រូវតែមាន៖',
       'TITLE: <ចំណងជើងខ្លីជាភាសាខ្មែរ <= 150 តួអក្សរ>',
       'SUMMARY: <សេចក្តីសង្ខេបខ្លី 1-2 ប្រយោគជាភាសាខ្មែរ <= 400 តួអក្សរ>',
@@ -318,24 +428,22 @@ app.post('/api/ai/documents', async (req, res) => {
       '- ត្រូវចាប់ផ្តើមដោយ <!DOCTYPE html><html lang="km">',
       '- ប្រើពុម្ពអក្សរ Noto Sans Khmer និង Battambang (ពី Google Fonts) ជាមួយ fallback sans-serif',
       '- មានក្បាលលិខិតផ្លូវការ៖ ព្រះរាជាណាចក្រកម្ពុជា / ជាតិ សាសនា ព្រះមហាក្សត្រ និងក្រសួងអប់រំ យុវជន និងកីឡា / មន្ទីរអប់រំ / ការិយាល័យអប់រំ / ឈ្មោះសាលា',
-      '- មានតារាងបំពេញទិន្នន័យ ឬបញ្ជីផ្ទៀងផ្ទាត់ជាក់ស្តែង ឆ្លើយតបនឹងមធ្យោបាយផ្ទៀងផ្ទាត់របស់សូចនាករនេះ (ប្រើ contenteditable ឬ <input>/<textarea> ស្អាតៗ ឬចន្លោះបំពេញ)',
-      '- មានផ្នែកសន្និដ្ឋាន/សំណូមពរ និងកន្លែងចុះហត្ថលេខា (អ្នករៀបចំ / នាយកសាលា)',
-      '- មាន @media print { ... } សម្រាប់បោះពុម្ព A4 ស្អាត',
+      '- មានតារាងបំពេញទិន្នន័យ និងបញ្ជីផ្ទៀងផ្ទាត់ដែលឆ្លុះបញ្ចាំងគ្រប់ចំណុចមធ្យោបាយផ្ទៀងផ្ទាត់ដែលបានជ្រើសរើស (ប្រើ <input>/<textarea>/checkbox ឬចន្លោះបំពេញស្អាតៗ អាចកែនិងបោះពុម្ពបាន)',
+      '- មាន @media print { ... } សម្រាប់បោះពុម្ពក្រដាស A4 ស្អាត មិនកាត់តារាង',
       '- ហាមដាច់ខាតកុំដាក់ <script>, <iframe>, <object>, <embed>, ឬ inline event handlers (ដូចជា onclick, onload)។ ប្រើតែ HTML និង <style> ប៉ុណ្ណោះ។',
     ].join('\n');
 
     const input = [
-      `ស្តង់ដា៖ ${standardName}`,
-      `សូចនាករ៖ ${indicatorId} ${indicatorName}`,
+      contextHeader,
       `ឈ្មោះសាលា៖ ${schoolName}`,
       `ឆ្នាំសិក្សា៖ ${academicYear}`,
-      `មធ្យោបាយផ្ទៀងផ្ទាត់៖\n${verificationBlock}`,
+      `មធ្យោបាយផ្ទៀងផ្ទាត់ដែលត្រូវផ្តោត និងបញ្ចូលក្នុងឯកសារ៖\n${verificationBlock}`,
       `ប្រភពអាទិភាពសម្រាប់យោង៖ ${focusGuidance}`,
       userQuery ? `សំណើពិសេសពីអ្នកប្រើ៖ ${userQuery}` : '',
-      'សូមបង្កើតទម្រង់របាយការណ៍ HTML ពេញលេញជាភាសាខ្មែរ។',
+      'សូមបង្កើតឯកសារ HTML ពេញលេញជាភាសាខ្មែរដែលអាចប្រើជាភស្តុតាងផ្ទៀងផ្ទាត់បានភ្លាម។',
     ].filter(Boolean).join('\n\n');
 
-    const interaction = await createInteractionWithRetry({
+    const interaction = await createInteractionWithFailover({
       model: 'gemini-4-hydrogen',
       input,
       system_instruction: systemInstruction,
@@ -353,24 +461,26 @@ app.post('/api/ai/documents', async (req, res) => {
       return;
     }
 
-    const title = extractTaggedField(rawText, 'TITLE', 200)
-      || clampString(`របាយការណ៍ ${indicatorId} — ${indicatorName}`, 200);
+    const fallbackTitle = indicatorName
+      ? `ឯកសារផ្ទៀងផ្ទាត់ ${indicatorId} — ${indicatorName}`
+      : `ឯកសារផ្ទៀងផ្ទាត់ — ${standardName}`;
+    const title = extractTaggedField(rawText, 'TITLE', 200) || clampString(fallbackTitle, 200);
     const summary = extractTaggedField(rawText, 'SUMMARY', 600)
-      || clampString(`ទម្រង់របាយការណ៍បង្កើតដោយ AI សម្រាប់សូចនាករ ${indicatorId}`, 600);
+      || clampString(`ទម្រង់ឯកសារផ្ទៀងផ្ទាត់បង្កើតដោយ AI សម្រាប់ ${indicatorId || standardName}`, 600);
     const sources = extractGroundedSources(interaction);
 
     res.json({ mode: 'generate', title, summary, html, sources });
   } catch (err) {
-    const status = Number(err?.status || err?.statusCode || 500);
+    const status = extractErrorStatus(err) || Number(err?.status || err?.statusCode || 500);
     if (status === 401 || status === 403 || status === 400 || status === 503) {
-      res.status(status).json({ error: err.message || 'Request failed.' });
+      res.status(status).json({ error: err.message || 'សំណើមិនអាចដំណើរការបានទេ។' });
       return;
     }
     if (status === 429) {
-      res.status(429).json({ error: 'កូតា Gemini API ត្រូវបានប្រើអស់បណ្តោះអាសន្ន។ សូមពិនិត្យ Settings > Secrets ឬព្យាយាមម្តងទៀតពេលក្រោយ។' });
+      res.status(429).json({ error: 'កូតា Gemini API ត្រូវបានប្រើអស់បណ្តោះអាសន្ន។ សូមបន្ថែម ឬពិនិត្យ GEMINI_API_KEY_BACKUP ក្នុង Settings > Secrets ឬព្យាយាមម្តងទៀតពេលក្រោយ។' });
       return;
     }
-    console.error('AI document endpoint error:', err?.message || err);
+    console.error('AI document endpoint error:', err?.message || 'unknown');
     res.status(502).json({ error: 'មានបញ្ហាក្នុងការភ្ជាប់ទៅសេវា AI។ សូមព្យាយាមម្តងទៀត។' });
   }
 });
@@ -408,9 +518,8 @@ app.get('*', (req, res, next) => {
     return;
   }
 
-  if (entry.type) {
-    res.type(entry.type);
-  }
+  if (entry.type) res.type(entry.type);
+  if (entry.cache) res.setHeader('Cache-Control', entry.cache);
 
   res.sendFile(entry.file, { root: ROOT_DIR }, (err) => {
     if (!err) return;
@@ -425,7 +534,7 @@ app.get('*', (req, res, next) => {
 
 app.use((err, req, res, _next) => {
   const status = Number(err?.status || err?.statusCode || 500);
-  console.error('Request error:', err?.message || err);
+  console.error('Request error:', err?.message || 'unknown');
   if (!res.headersSent) {
     if (req.path.startsWith('/api/')) {
       res.status(status).json({ error: status === 400 ? 'Invalid request payload.' : 'Internal Server Error' });

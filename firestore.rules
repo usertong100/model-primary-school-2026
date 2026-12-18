@@ -31,6 +31,15 @@ service cloud.firestore {
       return key is string && key.size() >= 6 && key.size() <= 32 && key.matches('^s[1-5]_[0-9]+_[0-9]+$');
     }
 
+    function isValidDocIndicatorKey(key) {
+      return key is string && key.size() >= 6 && key.size() <= 32
+        && key.matches('^(general|s[1-5]_general|s[1-5]_[0-9]+_[0-9]+)$');
+    }
+
+    function isValidOptionalFolderId(val) {
+      return val is string && val.size() <= 128 && val.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+
     function isVerifiedOwner(userId) {
       return isSignedIn() && isVerified() && request.auth.uid == userId;
     }
@@ -62,6 +71,22 @@ service cloud.firestore {
         && data.email is string && data.email.size() <= 200
         && data.schoolName is string && data.schoolName.size() <= 200
         && data.academicYear is string && data.academicYear.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomFolder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'parentStandard', 'color', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'parentStandard', 'color', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.parentStandard is int && data.parentStandard >= -1 && data.parentStandard <= 4
+        && data.color is string && data.color in ['blue', 'green', 'amber', 'purple', 'slate']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -109,16 +134,20 @@ service cloud.firestore {
           'hasPayload', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'ownerId', 'indicatorKey', 'title', 'fileName', 'kind', 'format',
-          'mimeType', 'sizeBytes', 'url', 'summary', 'sourceUrls', 'sourceTitles',
-          'hasPayload', 'createdAt', 'updatedAt'
+          'ownerId', 'indicatorKey', 'standardIndex', 'folderId',
+          'title', 'fileName', 'kind', 'format', 'mimeType', 'sizeBytes',
+          'url', 'summary', 'sourceUrls', 'sourceTitles', 'hasPayload',
+          'openCount', 'isDraft', 'lastOpenedAt', 'lastEditedAt',
+          'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
-        && isValidIndicatorKey(data.indicatorKey)
+        && isValidDocIndicatorKey(data.indicatorKey)
+        && (!('standardIndex' in data) || (data.standardIndex is int && data.standardIndex >= -1 && data.standardIndex <= 4))
+        && (!('folderId' in data) || isValidOptionalFolderId(data.folderId))
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
-        && data.kind is string && data.kind in ['link', 'html', 'ai_html', 'file']
+        && data.kind is string && data.kind in ['link', 'html', 'ai_html', 'file', 'note']
         && data.format is string && data.format in ['html', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'image', 'other']
         && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
         && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 700000
@@ -134,6 +163,10 @@ service cloud.firestore {
           (data.kind == 'link' && data.hasPayload == false && data.url.size() > 0 && data.sizeBytes == 0)
           || (data.kind != 'link' && data.hasPayload == true && data.url.size() == 0)
         )
+        && (!('openCount' in data) || (data.openCount is int && data.openCount >= 0 && data.openCount <= 1000000))
+        && (!('isDraft' in data) || data.isDraft is bool)
+        && (!('lastOpenedAt' in data) || data.lastOpenedAt is timestamp)
+        && (!('lastEditedAt' in data) || data.lastEditedAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -150,7 +183,7 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
         && isValidId(data.documentId)
-        && isValidIndicatorKey(data.indicatorKey)
+        && isValidDocIndicatorKey(data.indicatorKey)
         && data.encoding is string && data.encoding in ['utf8', 'bytes']
         && data.htmlContent is string && data.htmlContent.size() <= 250000
         && data.fileBytes is bytes && data.fileBytes.size() <= 700000
@@ -188,6 +221,46 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+
+      // User-created custom folders
+      match /folders/{folderId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && hasWorkspace(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid
+          && hasWorkspace(userId);
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && isValidCustomFolder(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && isValidCustomFolder(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename or re-categorize folder
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentStandard', 'color', 'updatedAt'])
+          )
+          && hasWorkspace(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && existing().ownerId == request.auth.uid
+          && hasWorkspace(userId);
+      }
 
       // Per-indicator self-assessment scores
       match /evaluations/{indicatorKey} {
@@ -234,7 +307,7 @@ service cloud.firestore {
           && hasWorkspace(userId);
       }
 
-      // Evidence document metadata (links, HTML reports, AI-generated HTML, uploaded files)
+      // Evidence document metadata (links, HTML reports, notes, AI-generated HTML, uploaded files)
       match /documents/{docId} {
         allow get: if isVerifiedOwner(userId)
           && isValidId(userId)
@@ -252,6 +325,8 @@ service cloud.firestore {
           && isValidIndicatorDocument(incoming())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
+          && (!('lastOpenedAt' in incoming()) || incoming().lastOpenedAt == request.time)
+          && (!('lastEditedAt' in incoming()) || incoming().lastEditedAt == request.time)
           && hasWorkspace(userId)
           && (
             incoming().hasPayload == false
@@ -263,23 +338,39 @@ service cloud.firestore {
           && isValidId(docId)
           && isValidIndicatorDocument(incoming())
           && incoming().ownerId == existing().ownerId
-          && incoming().indicatorKey == existing().indicatorKey
           && incoming().kind == existing().kind
           && incoming().hasPayload == existing().hasPayload
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
+          && (!('isDraft' in existing()) || incoming().isDraft == existing().isDraft)
           && (
-            // Action: Rename or update notes on an existing document
-            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'fileName', 'updatedAt'])
-            // Action: Update URL on a link document
+            // Action: Rename, edit notes, or move document between folders/indicators
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'summary', 'fileName', 'folderId', 'standardIndex', 'indicatorKey', 'lastEditedAt', 'updatedAt'
+              ])
+              && (!('lastEditedAt' in incoming()) || !incoming().diff(existing()).affectedKeys().hasAny(['lastEditedAt']) || incoming().lastEditedAt == request.time)
+            )
+            // Action: Update URL and metadata on a link document
             || (
               existing().kind == 'link'
-              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'url', 'format', 'mimeType', 'updatedAt'])
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'summary', 'url', 'format', 'mimeType', 'folderId', 'standardIndex', 'indicatorKey', 'lastEditedAt', 'updatedAt'
+              ])
+              && (!('lastEditedAt' in incoming()) || !incoming().diff(existing()).affectedKeys().hasAny(['lastEditedAt']) || incoming().lastEditedAt == request.time)
             )
-            // Action: Refresh HTML/file size after payload update
+            // Action: Refresh payload size/metadata after HTML/note/draft auto-save
             || (
               existing().hasPayload == true
-              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'sizeBytes', 'updatedAt'])
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'summary', 'fileName', 'sizeBytes', 'folderId', 'standardIndex', 'indicatorKey', 'lastEditedAt', 'updatedAt'
+              ])
+              && (!('lastEditedAt' in incoming()) || !incoming().diff(existing()).affectedKeys().hasAny(['lastEditedAt']) || incoming().lastEditedAt == request.time)
+            )
+            // Action: Record document opened timestamp & counter
+            || (
+              incoming().diff(existing()).affectedKeys().hasOnly(['lastOpenedAt', 'openCount', 'updatedAt'])
+              && (!incoming().diff(existing()).affectedKeys().hasAny(['lastOpenedAt']) || (('lastOpenedAt' in incoming()) && incoming().lastOpenedAt == request.time))
             )
           )
           && hasWorkspace(userId);

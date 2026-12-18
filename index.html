@@ -22,6 +22,7 @@
       <div class="hdr-actions">
         <div class="seg" id="seg">
           <button type="button" data-t="a" class="on">វាយតម្លៃ<br>(១–៥)</button>
+          <button type="button" data-t="f">ថតផ្ទុក<br>ឯកសារ</button>
           <button type="button" data-t="r">ផ្ទាំងរបាយការណ៍<br>&amp; ទូទាត់</button>
         </div>
         <div id="auth-slot" class="auth-slot"></div>
@@ -34,9 +35,11 @@
   </main>
 
   <div class="bar" id="bar" hidden></div>
+  <div id="progress-root" class="progress-root" hidden></div>
   <div id="modal-root" class="modal-root" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="/public/vendor/jszip.min.js" defer></script>
   <script type="module" src="/public/app.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
   "entities": {
     "UserWorkspace": {
       "title": "UserWorkspace",
-      "description": "Root workspace profile owned by a single verified user, storing school context and serving as the Master Gate parent for evaluations and documents.",
+      "description": "Root workspace profile owned by a single verified user, storing school context and serving as the Master Gate parent for evaluations, folders, and documents.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -49,6 +49,46 @@
         }
       },
       "required": ["ownerId", "displayName", "email", "schoolName", "academicYear", "createdAt", "updatedAt"]
+    },
+    "CustomFolder": {
+      "title": "CustomFolder",
+      "description": "User-created document folder complementing the 5 built-in standard folders.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Folder display name."
+        },
+        "parentStandard": {
+          "type": "integer",
+          "description": "Parent standard index (-1 for top-level/general, 0 to 4 for Standards 1-5)."
+        },
+        "color": {
+          "type": "string",
+          "enum": ["blue", "green", "amber", "purple", "slate"],
+          "description": "Accent badge color for the folder."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "name", "parentStandard", "color", "createdAt", "updatedAt"]
     },
     "EvaluationEntry": {
       "title": "EvaluationEntry",
@@ -118,7 +158,7 @@
     },
     "IndicatorDocument": {
       "title": "IndicatorDocument",
-      "description": "Metadata for a saved evidence document, AI-generated HTML report, uploaded file, or external link attached to an indicator.",
+      "description": "Metadata for a saved evidence document, note, AI-generated HTML report, uploaded file, or external link organized across the 5 standard folders and custom folders.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -132,8 +172,19 @@
           "type": "string",
           "minLength": 6,
           "maxLength": 32,
-          "pattern": "^s[1-5]_[0-9]+_[0-9]+$",
-          "description": "Canonical indicator identifier this document belongs to."
+          "pattern": "^(general|s[1-5]_general|s[1-5]_[0-9]+_[0-9]+)$",
+          "description": "Canonical indicator identifier, standard-general key, or 'general'."
+        },
+        "standardIndex": {
+          "type": "integer",
+          "description": "Optional zero-based standard index (-1 for general, 0 to 4 for Standards 1-5)."
+        },
+        "folderId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Optional folder identifier (std_1..std_5, general, or custom folder doc ID)."
         },
         "title": {
           "type": "string",
@@ -149,7 +200,7 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["link", "html", "ai_html", "file"],
+          "enum": ["link", "html", "ai_html", "file", "note"],
           "description": "Storage/origin classification of the document."
         },
         "format": {
@@ -192,6 +243,24 @@
           "type": "boolean",
           "description": "Whether a matching payload document exists in documentPayloads."
         },
+        "openCount": {
+          "type": "integer",
+          "description": "Optional count of times the user opened the document."
+        },
+        "isDraft": {
+          "type": "boolean",
+          "description": "Optional flag indicating an auto-saved interactive report draft."
+        },
+        "lastOpenedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when last opened."
+        },
+        "lastEditedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when last edited."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -228,8 +297,8 @@
           "type": "string",
           "minLength": 6,
           "maxLength": 32,
-          "pattern": "^s[1-5]_[0-9]+_[0-9]+$",
-          "description": "Canonical indicator identifier."
+          "pattern": "^(general|s[1-5]_general|s[1-5]_[0-9]+_[0-9]+)$",
+          "description": "Canonical indicator identifier or general folder key."
         },
         "encoding": {
           "type": "string",
@@ -265,6 +334,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserWorkspace" },
       "description": "Private owner-only workspace document and Master Gate parent."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/CustomFolder" },
+      "description": "User-created custom folders supplementing the 5 standard folders."
     },
     "/users/{userId}/evaluations/{indicatorKey}": {
       "schema": { "$ref": "#/entities/EvaluationEntry" },
