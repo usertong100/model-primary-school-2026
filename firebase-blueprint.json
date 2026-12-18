@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace profile owned by a single verified user, storing school context and serving as the Master Gate parent for evaluations and documents.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "User email address (private PII, owner-only)."
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "School name used in generated reports."
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Academic year label (e.g. 2025-2026)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "schoolName", "academicYear", "createdAt", "updatedAt"]
+    },
+    "EvaluationEntry": {
+      "title": "EvaluationEntry",
+      "description": "Self-assessment input and computed 1-5 score for one indicator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "indicatorKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^s[1-5]_[0-9]+_[0-9]+$",
+          "description": "Canonical indicator identifier matching the document ID."
+        },
+        "standardIndex": {
+          "type": "integer",
+          "description": "Zero-based standard index (0 to 4)."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Entered numeric or percentage value as string."
+        },
+        "numerator": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Optional helper numerator input."
+        },
+        "denominator": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Optional helper denominator input."
+        },
+        "checks": {
+          "type": "array",
+          "description": "Checklist selection flags (length 0 or 5 booleans)."
+        },
+        "choice": {
+          "type": "integer",
+          "description": "Selected radio level (0 unset, or 1 to 5)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Computed score (0 unset, or 1 to 5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "indicatorKey", "standardIndex", "value", "numerator", "denominator", "checks", "choice", "score", "createdAt", "updatedAt"]
+    },
+    "IndicatorDocument": {
+      "title": "IndicatorDocument",
+      "description": "Metadata for a saved evidence document, AI-generated HTML report, uploaded file, or external link attached to an indicator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "indicatorKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^s[1-5]_[0-9]+_[0-9]+$",
+          "description": "Canonical indicator identifier this document belongs to."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Human-readable document title."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Original or download file name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["link", "html", "ai_html", "file"],
+          "description": "Storage/origin classification of the document."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["html", "pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "image", "other"],
+          "description": "Normalized file format category."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "IANA MIME type."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "File or HTML size in bytes (0 to 700000)."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "pattern": "^$|^https?://.*$",
+          "description": "External HTTP(S) URL for link documents; empty otherwise."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Optional short description or note."
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Up to 10 grounded web citation URLs (for AI documents)."
+        },
+        "sourceTitles": {
+          "type": "array",
+          "description": "Up to 10 grounded web citation titles aligned with sourceUrls."
+        },
+        "hasPayload": {
+          "type": "boolean",
+          "description": "Whether a matching payload document exists in documentPayloads."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "indicatorKey", "title", "fileName", "kind", "format", "mimeType", "sizeBytes", "url", "summary", "sourceUrls", "sourceTitles", "hasPayload", "createdAt", "updatedAt"]
+    },
+    "DocumentPayload": {
+      "title": "DocumentPayload",
+      "description": "On-demand binary or UTF-8 HTML payload for an IndicatorDocument, kept separate so metadata list queries remain compact.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the parent IndicatorDocument."
+        },
+        "indicatorKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^s[1-5]_[0-9]+_[0-9]+$",
+          "description": "Canonical indicator identifier."
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["utf8", "bytes"],
+          "description": "Payload encoding: utf8 for HTML/text, bytes for uploaded binary files."
+        },
+        "htmlContent": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250000,
+          "description": "UTF-8 HTML/text content when encoding is utf8."
+        },
+        "fileBytes": {
+          "type": "string",
+          "format": "byte",
+          "description": "Raw binary bytes (Firestore Bytes, up to 700000 bytes) when encoding is bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "documentId", "indicatorKey", "encoding", "htmlContent", "fileBytes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private owner-only workspace document and Master Gate parent."
+    },
+    "/users/{userId}/evaluations/{indicatorKey}": {
+      "schema": { "$ref": "#/entities/EvaluationEntry" },
+      "description": "Per-indicator evaluation inputs and score owned by {userId}."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/IndicatorDocument" },
+      "description": "Evidence document metadata owned by {userId}."
+    },
+    "/users/{userId}/documentPayloads/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentPayload" },
+      "description": "On-demand HTML or binary file payload paired 1:1 with IndicatorDocument."
+    }
+  }
+}

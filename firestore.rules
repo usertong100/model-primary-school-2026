@@ -1,0 +1,342 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: default-deny everything not explicitly matched below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIndicatorKey(key) {
+      return key is string && key.size() >= 6 && key.size() <= 32 && key.matches('^s[1-5]_[0-9]+_[0-9]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && isVerified() && request.auth.uid == userId;
+    }
+
+    function hasWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidHttpUrl(val) {
+      return val is string && val.size() <= 1000 && val.matches('^https?://.*$');
+    }
+
+    function isValidOptionalHttpUrl(val) {
+      return val is string && val.size() <= 1000 && val.matches('^$|^https?://.*$');
+    }
+
+    // --- Entity Validation Blueprints (synced with firebase-blueprint.json) ---
+    function isValidUserWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'schoolName', 'academicYear', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'schoolName', 'academicYear', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.academicYear is string && data.academicYear.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChecksList(checks) {
+      return checks is list && (
+        checks.size() == 0 || (
+          checks.size() == 5
+          && checks[0] is bool
+          && checks[1] is bool
+          && checks[2] is bool
+          && checks[3] is bool
+          && checks[4] is bool
+        )
+      );
+    }
+
+    function isValidEvaluation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'indicatorKey', 'standardIndex', 'value', 'numerator',
+          'denominator', 'checks', 'choice', 'score', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'indicatorKey', 'standardIndex', 'value', 'numerator',
+          'denominator', 'checks', 'choice', 'score', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidIndicatorKey(data.indicatorKey)
+        && data.standardIndex is int && data.standardIndex >= 0 && data.standardIndex <= 4
+        && data.value is string && data.value.size() <= 40
+        && data.numerator is string && data.numerator.size() <= 40
+        && data.denominator is string && data.denominator.size() <= 40
+        && isValidChecksList(data.checks)
+        && data.choice is int && data.choice >= 0 && data.choice <= 5
+        && data.score is int && data.score >= 0 && data.score <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIndicatorDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'indicatorKey', 'title', 'fileName', 'kind', 'format',
+          'mimeType', 'sizeBytes', 'url', 'summary', 'sourceUrls', 'sourceTitles',
+          'hasPayload', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'indicatorKey', 'title', 'fileName', 'kind', 'format',
+          'mimeType', 'sizeBytes', 'url', 'summary', 'sourceUrls', 'sourceTitles',
+          'hasPayload', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidIndicatorKey(data.indicatorKey)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.kind is string && data.kind in ['link', 'html', 'ai_html', 'file']
+        && data.format is string && data.format in ['html', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'image', 'other']
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 700000
+        && isValidOptionalHttpUrl(data.url)
+        && data.summary is string && data.summary.size() <= 600
+        && data.sourceUrls is list && data.sourceUrls.size() <= 10
+        && (data.sourceUrls.size() == 0 || isValidHttpUrl(data.sourceUrls[0]))
+        && data.sourceTitles is list && data.sourceTitles.size() <= 10
+        && data.sourceTitles.size() == data.sourceUrls.size()
+        && (data.sourceTitles.size() == 0 || (data.sourceTitles[0] is string && data.sourceTitles[0].size() <= 200))
+        && data.hasPayload is bool
+        && (
+          (data.kind == 'link' && data.hasPayload == false && data.url.size() > 0 && data.sizeBytes == 0)
+          || (data.kind != 'link' && data.hasPayload == true && data.url.size() == 0)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentPayload(data) {
+      return data.keys().hasAll([
+          'ownerId', 'documentId', 'indicatorKey', 'encoding', 'htmlContent',
+          'fileBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'documentId', 'indicatorKey', 'encoding', 'htmlContent',
+          'fileBytes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.documentId)
+        && isValidIndicatorKey(data.indicatorKey)
+        && data.encoding is string && data.encoding in ['utf8', 'bytes']
+        && data.htmlContent is string && data.htmlContent.size() <= 250000
+        && data.fileBytes is bytes && data.fileBytes.size() <= 700000
+        && (
+          (data.encoding == 'utf8' && data.fileBytes.size() == 0)
+          || (data.encoding == 'bytes' && data.htmlContent.size() == 0)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      // Private PII: owner-only get, never allow listing.
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update school metadata
+          incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'academicYear', 'updatedAt'])
+          // Action: Sync Google profile identity
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // Per-indicator self-assessment scores
+      match /evaluations/{indicatorKey} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidIndicatorKey(indicatorKey)
+          && hasWorkspace(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid
+          && hasWorkspace(userId);
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidIndicatorKey(indicatorKey)
+          && isValidEvaluation(incoming())
+          && incoming().indicatorKey == indicatorKey
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidIndicatorKey(indicatorKey)
+          && isValidEvaluation(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().indicatorKey == existing().indicatorKey
+          && incoming().standardIndex == existing().standardIndex
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Save updated indicator inputs and score
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'value', 'numerator', 'denominator', 'checks', 'choice', 'score', 'updatedAt'
+            ])
+          )
+          && hasWorkspace(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidIndicatorKey(indicatorKey)
+          && existing().ownerId == request.auth.uid
+          && hasWorkspace(userId);
+      }
+
+      // Evidence document metadata (links, HTML reports, AI-generated HTML, uploaded files)
+      match /documents/{docId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && hasWorkspace(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid
+          && hasWorkspace(userId);
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidIndicatorDocument(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId)
+          && (
+            incoming().hasPayload == false
+            || existsAfter(/databases/$(database)/documents/users/$(userId)/documentPayloads/$(docId))
+          );
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidIndicatorDocument(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().indicatorKey == existing().indicatorKey
+          && incoming().kind == existing().kind
+          && incoming().hasPayload == existing().hasPayload
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename or update notes on an existing document
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'fileName', 'updatedAt'])
+            // Action: Update URL on a link document
+            || (
+              existing().kind == 'link'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'url', 'format', 'mimeType', 'updatedAt'])
+            )
+            // Action: Refresh HTML/file size after payload update
+            || (
+              existing().hasPayload == true
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'sizeBytes', 'updatedAt'])
+            )
+          )
+          && hasWorkspace(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && existing().ownerId == request.auth.uid
+          && hasWorkspace(userId)
+          && (
+            existing().hasPayload == false
+            || !existsAfter(/databases/$(database)/documents/users/$(userId)/documentPayloads/$(docId))
+          );
+      }
+
+      // On-demand binary/HTML payloads (never listable, atomically paired with documents/{docId})
+      match /documentPayloads/{docId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && hasWorkspace(userId);
+
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidDocumentPayload(incoming())
+          && incoming().documentId == docId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidDocumentPayload(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().documentId == existing().documentId
+          && incoming().indicatorKey == existing().indicatorKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Replace payload content alongside metadata update
+            incoming().diff(existing()).affectedKeys().hasOnly(['encoding', 'htmlContent', 'fileBytes', 'updatedAt'])
+          )
+          && hasWorkspace(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && existing().ownerId == request.auth.uid
+          && hasWorkspace(userId)
+          && !existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+      }
+    }
+  }
+}

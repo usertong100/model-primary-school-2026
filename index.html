@@ -1,159 +1,42 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Model Primary School 2026</title>
   <meta name="description" content="Self-assessment and reporting tools for Cambodian model primary school standards (2026), including five standards, 70 indicators, enrollment and annual academic reports, and verification documents." />
   <meta property="og:title" content="Model Primary School 2026" />
   <meta property="og:description" content="Self-assessment and reporting tools for Cambodian model primary school standards (2026), including five standards, 70 indicators, enrollment and annual academic reports, and verification documents." />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #f3f6fc;
-      --bar: #ffffff;
-      --text: #1b2440;
-      --muted: #5b6582;
-      --accent: #2f5fe0;
-      --border: #d9e1f2;
-      --chip: #eef3fd;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f1424;
-        --bar: #141a2e;
-        --text: #e8ecfa;
-        --muted: #98a3c7;
-        --accent: #6c8cff;
-        --border: #2b3556;
-        --chip: #222c4b;
-      }
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Noto Sans Khmer", system-ui, -apple-system, sans-serif;
-    }
-    .shell {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: 100%;
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      background: var(--bar);
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-      flex: none;
-      scrollbar-width: thin;
-    }
-    .nav button,
-    .nav a {
-      white-space: nowrap;
-      border: 1px solid transparent;
-      background: var(--chip);
-      color: var(--text);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      text-decoration: none;
-      line-height: 1.3;
-    }
-    .nav button[aria-current="page"] {
-      background: var(--accent);
-      color: #ffffff;
-    }
-    .nav .dl {
-      margin-left: auto;
-      background: transparent;
-      border-color: var(--border);
-      color: var(--muted);
-    }
-    .nav .dl[hidden] {
-      display: none;
-    }
-    iframe {
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-      background: var(--bg);
-    }
-  </style>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/styles.css" />
 </head>
 <body>
-  <div class="shell">
-    <nav class="nav" aria-label="Document navigation">
-      <button type="button" data-page="evaluation" aria-current="page">ប្រព័ន្ធវាយតម្លៃ ២០២៦</button>
-      <button type="button" data-page="report-1-1">របាយការណ៍ ១.១</button>
-      <button type="button" data-page="report-2-1-2-2">របាយការណ៍ ២.១ &amp; ២.២</button>
-      <button type="button" data-page="verification-1-1">ឯកសារផ្ទៀងផ្ទាត់ ១.១ (PDF)</button>
-      <a class="dl" id="pdf-download" href="/verification-1-1.pdf" download="ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១.pdf" hidden>ទាញយក PDF</a>
-    </nav>
-    <iframe id="viewer" title="Model Primary School 2026" src="/evaluation"></iframe>
-  </div>
-  <script>
-    const PAGES = {
-      'evaluation': { src: '/evaluation', title: 'ប្រព័ន្ធវាយតម្លៃស្តង់ដាសាលាបឋមសិក្សាគំរូ ២០២៦', isPdf: false },
-      'report-1-1': { src: '/report-1-1', title: 'របាយការណ៍ ១.១ — តារាងចុះឈ្មោះសិស្ស', isPdf: false },
-      'report-2-1-2-2': { src: '/report-2-1-2-2', title: 'របាយការណ៍ ២.១ & ២.២ — លទ្ធផលសិក្សាប្រចាំឆ្នាំ', isPdf: false },
-      'verification-1-1': { src: '/verification-1-1.pdf', title: 'ឯកសារផ្ទៀងផ្ទាត់សម្រាប់ ១.១', isPdf: true }
-    };
+  <header>
+    <div class="top">
+      <div class="logo" aria-hidden="true">🎓</div>
+      <div class="tt">
+        <b>ប្រព័ន្ធវាយតម្លៃសាលារៀនគំរូ</b>
+        <span>ស្តង់ដាទី ១–៥ • ផ្ទៀងផ្ទាត់ស្វ័យប្រវត្តិ • Firestore &amp; AI</span>
+      </div>
+      <div class="hdr-actions">
+        <div class="seg" id="seg">
+          <button type="button" data-t="a" class="on">វាយតម្លៃ<br>(១–៥)</button>
+          <button type="button" data-t="r">ផ្ទាំងរបាយការណ៍<br>&amp; ទូទាត់</button>
+        </div>
+        <div id="auth-slot" class="auth-slot"></div>
+      </div>
+    </div>
+  </header>
 
-    const viewer = document.getElementById('viewer');
-    const downloadLink = document.getElementById('pdf-download');
-    const buttons = Array.from(document.querySelectorAll('.nav button[data-page]'));
+  <main id="app">
+    <div class="card loading-card">កំពុងផ្ទុកប្រព័ន្ធវាយតម្លៃ...</div>
+  </main>
 
-    function selectPage(key, updateHash) {
-      const page = PAGES[key] || PAGES.evaluation;
-      const activeKey = PAGES[key] ? key : 'evaluation';
+  <div class="bar" id="bar" hidden></div>
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-      if (viewer.getAttribute('src') !== page.src) {
-        viewer.setAttribute('src', page.src);
-      }
-      viewer.setAttribute('title', page.title);
-      downloadLink.hidden = !page.isPdf;
-
-      buttons.forEach((btn) => {
-        if (btn.dataset.page === activeKey) {
-          btn.setAttribute('aria-current', 'page');
-        } else {
-          btn.removeAttribute('aria-current');
-        }
-      });
-
-      if (updateHash) {
-        history.replaceState(null, '', '#' + activeKey);
-      }
-    }
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => selectPage(btn.dataset.page, true));
-    });
-
-    const initialKey = location.hash.replace(/^#/, '');
-    if (initialKey && PAGES[initialKey]) {
-      selectPage(initialKey, false);
-    }
-
-    window.addEventListener('hashchange', () => {
-      const key = location.hash.replace(/^#/, '');
-      selectPage(key, false);
-    });
-  </script>
+  <script type="module" src="/public/app.js"></script>
 </body>
 </html>
