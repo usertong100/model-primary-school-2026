@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>លទ្ធផលសិក្សាប្រចាំឆ្នាំ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Khmer', 'Battambang', sans-serif;
+      background-color: #f3f6fb;
+      color: #0f172a;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .table-input {
+      width: 100%;
+      min-width: 44px;
+      text-align: center;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 2px;
+      font-size: 0.8rem;
+      transition: all 0.15s ease;
+    }
+    .table-input:focus {
+      outline: none;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+      background-color: #eff6ff;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      .table-input { border: none !important; background: transparent !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- Header -->
+  <header class="bg-blue-900 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">លទ្ធផលសិក្សាប្រចាំឆ្នាំ</h1>
+        <p class="text-xs sm:text-sm text-blue-200 mt-0.5">
+          ទម្រង់របាយការណ៍ផ្ទៀងផ្ទាត់សូចនាករ ២.១ (អត្រាបោះបង់ការសិក្សា) និងសូចនាករ ២.២ (អត្រាត្រួតថ្នាក់)
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="setView('both')" id="btn-view-both" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-900 shadow-sm transition">
+          បង្ហាញទាំងពីរឆ្នាំ
+        </button>
+        <button type="button" onclick="setView('prev')" id="btn-view-prev" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-800 hover:bg-blue-700 text-white transition">
+          ឆ្នាំមុន
+        </button>
+        <button type="button" onclick="setView('curr')" id="btn-view-curr" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-800 hover:bg-blue-700 text-white transition">
+          ឆ្នាំបច្ចុប្បន្ន
+        </button>
+        <button type="button" onclick="window.print()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+          បោះពុម្ព / PDF
+        </button>
+        <button type="button" onclick="confirmReset()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-white shadow-sm transition">
+          កំណត់ឡើងវិញ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-6 space-y-6">
+
+    <!-- Print-only Title -->
+    <div class="hidden print:block text-center mb-4">
+      <h1 class="text-xl font-bold text-slate-900">លទ្ធផលសិក្សាប្រចាំឆ្នាំ</h1>
+      <p class="text-sm text-slate-600">ទម្រង់របាយការណ៍ផ្ទៀងផ្ទាត់សូចនាករ ២.១ (អត្រាបោះបង់ការសិក្សា) និង ២.២ (អត្រាត្រួតថ្នាក់)</p>
+    </div>
+
+    <!-- Instructions / Status Banner -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-900 no-print">
+      <div>
+        <strong>ការណែនាំ៖</strong> បងអាចវាយបញ្ចូលតួលេខផ្ទាល់ក្នុងតារាងទាំងពីរ។ ប្រព័ន្ធនឹងគណនា <strong>ជាប់ចុងឆ្នាំ (៣+៤)</strong>, <strong>ជួរសរុប</strong> និង <strong>ភាគរយ (%)</strong> ដោយស្វ័យប្រវត្តិ។
+      </div>
+      <div id="save-status" class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+        ✓ បានរក្សាទុកស្វ័យប្រវត្តិ
+      </div>
+    </div>
+
+    <!-- Table 1: Previous Year -->
+    <section id="section-prev" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+      <div class="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold">១. លទ្ធផលសិក្សាប្រចាំឆ្នាំ — ឆ្នាំមុន</h2>
+        <span class="text-xs bg-slate-700 text-slate-200 px-2.5 py-1 rounded-full">សម្រាប់វាយបញ្ចូលទិន្នន័យឆ្នាំមុន</span>
+      </div>
+      <div class="overflow-x-auto p-3 sm:p-4">
+        <table class="w-full border-collapse text-xs sm:text-sm min-w-[960px]">
+          <thead>
+            <tr class="bg-sky-100 text-slate-900">
+              <th rowspan="2" class="border border-slate-300 p-2 w-20 text-center">ថ្នាក់ទី</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-slate-200">សិស្សដំណាច់ឆ្នាំ (A)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-slate-200">សិស្សចុងឆ្នាំ (B)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center">ជាប់មធ្យមភាគ (៣)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center">ធ្វើតេស្តជាប់ (៤)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-blue-100">ជាប់ចុងឆ្នាំ (៥=៣+៤)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-amber-100">សិស្សត្រួតថ្នាក់ (៦)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-rose-100">សិស្សបោះបង់ (៧)</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-emerald-100 w-16">% ជាប់ចុងឆ្នាំ</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-amber-50 w-16">% ត្រួតថ្នាក់</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-rose-50 w-16">% បោះបង់</th>
+            </tr>
+            <tr class="bg-slate-50 text-slate-700 text-xs">
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-blue-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-blue-50">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-amber-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-amber-50">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-rose-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-rose-50">ស្រី</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-prev"></tbody>
+          <tfoot id="tfoot-prev" class="font-bold bg-slate-100 text-slate-900"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Table 2: Current Year -->
+    <section id="section-curr" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+      <div class="bg-blue-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold">២. លទ្ធផលសិក្សាប្រចាំឆ្នាំ — ឆ្នាំបច្ចុប្បន្ន</h2>
+        <span class="text-xs bg-blue-700 text-blue-100 px-2.5 py-1 rounded-full">បានបញ្ចូលទិន្នន័យផ្ទៀងផ្ទាត់រួចស្រេច</span>
+      </div>
+      <div class="overflow-x-auto p-3 sm:p-4">
+        <table class="w-full border-collapse text-xs sm:text-sm min-w-[960px]">
+          <thead>
+            <tr class="bg-sky-100 text-slate-900">
+              <th rowspan="2" class="border border-slate-300 p-2 w-20 text-center">ថ្នាក់ទី</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-slate-200">សិស្សដំណាច់ឆ្នាំ (A)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-slate-200">សិស្សចុងឆ្នាំ (B)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center">ជាប់មធ្យមភាគ (៣)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center">ធ្វើតេស្តជាប់ (៤)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-blue-100">ជាប់ចុងឆ្នាំ (៥=៣+៤)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-amber-100">សិស្សត្រួតថ្នាក់ (៦)</th>
+              <th colspan="2" class="border border-slate-300 p-1.5 text-center bg-rose-100">សិស្សបោះបង់ (៧)</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-emerald-100 w-16">% ជាប់ចុងឆ្នាំ</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-amber-50 w-16">% ត្រួតថ្នាក់</th>
+              <th rowspan="2" class="border border-slate-300 p-1.5 text-center bg-rose-50 w-16">% បោះបង់</th>
+            </tr>
+            <tr class="bg-slate-50 text-slate-700 text-xs">
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-blue-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-blue-50">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-amber-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-amber-50">ស្រី</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-rose-50">សរុប</th>
+              <th class="border border-slate-300 p-1 text-center w-14 bg-rose-50">ស្រី</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-curr"></tbody>
+          <tfoot id="tfoot-curr" class="font-bold bg-slate-100 text-slate-900"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Comparison Summary Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <h2 class="text-base sm:text-lg font-bold text-blue-900">៣. តារាងប្រៀបធៀបសង្ខេប (ឆ្នាំមុន ធៀបនឹង ឆ្នាំបច្ចុប្បន្ន)</h2>
+        <span class="text-xs text-slate-500">គណនាដោយស្វ័យប្រវត្តិពីជួរសរុបនៃតារាងទាំងពីរ</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="comparison-cards"></div>
+    </section>
+
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No alert/confirm) -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">បញ្ជាក់ការកំណត់ឡើងវិញ</h3>
+      <p class="text-sm text-slate-600">តើបងពិតជាចង់កំណត់ទិន្នន័យតារាងទាំងពីរត្រឡប់ទៅតម្លៃដើមវិញមែនទេ? (ឆ្នាំមុន = 0, ឆ្នាំបច្ចុប្បន្ន = ទិន្នន័យផ្ទៀងផ្ទាត់ដើម)</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">បោះបង់</button>
+        <button type="button" onclick="performReset()" class="px-4 py-2 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white">យល់ព្រម កំណត់ឡើងវិញ</button>
+      </div>
+    </div>
+  </div>
+
+<!-- ... existing code ... -->
+    <div id="backendPreviewPanel" class="hidden space-y-3">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-circle-info text-amber-600"></i>
+              <span>ទម្រង់ខាងក្រោមត្រូវបានរៀបចំតាមខ្នាតក្រដាស A4 ផ្ដេក (Landscape) ចំនួន <strong>៤ ទំព័រផ្លូវការ</strong> ដូចក្នុងឯកសារ PDF (១.១) សម្រាប់បោះពុម្ព ឬរក្សាទុកជា PDF។</span>
+            </div>
+            <button type="button" onclick="printOfficialDocument()" class="px-3 py-1.5 rounded-lg bg-moeys-navy hover:bg-blue-900 text-white font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-export"></i> បោះពុម្ព / Save as PDF
+            </button>
+          </div>
+<!-- ... existing code ... -->
+    /**
+     * Default Backend Verification Data (Exact 4-page Official PDF 1.1 + Semester 2 Placeholders)
+     */
+    const DEFAULT_BACKEND_DATA = {
+      selectedTemplate: '1.1',
+      meta: {
+        province: 'ខេត្តបន្ទាយមានជ័យ',
+        district: 'ស្រុកភ្នំស្រុក',
+        cluster: 'ស្ពានស្រែង',
+        schoolName: 'សាលាបឋមសិក្សា រោគ',
+        schoolCode: '01030401017',
+        academicYear: '២០២៦-២០២៧',
+        preparer: 'អ៊ុន ប៊ុនទុង',
+        lunarDate: 'ថ្ងៃអង្គារ ៦កើត ខែមិគសិរ ឆ្នាំមមី សំរឹទ្ធិស័ក ព.ស. ២៥៧០',
+        dateLine: 'រោគ ថ្ងៃទី១៥ ខែធ្នូ ឆ្នាំ២០២៦'
+      },
+      // Page 1: Age x Grade distribution (New/Promoted & Repeaters)
+      ageGradeStats: [
+        { age: '៦', g1nT: 37, g1nF: 18, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '៧', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 22, g2nF: 12, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '៨', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 39, g3nF: 19, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '៩', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 9, g3nF: 3, g3rT: 0, g3rF: 0, g4nT: 48, g4nF: 25, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '១០', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 29, g5nF: 14, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '១១', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 2, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 46, g6nF: 23, g6rT: 0, g6rF: 0 },
+        { age: '១២', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 17, g5nF: 9, g5rT: 0, g5rF: 0, g6nT: 5, g6nF: 1, g6rT: 0, g6rF: 0 },
+        { age: '១៣', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '១៤', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 },
+        { age: '១៥+', g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 }
+      ],
+      // Exact official census data from PDF Pages 2, 3 & 4 (Blank '' fields left ready for Semester 2 end input!)
+      villages: [
+        {
+          name: 'រោគ',
+          age0T: 24, age0F: 12,
+          age1T: 30, age1F: 15,
+          age2T: 26, age2F: 12,
+          age3T: 31, age3F: 21,
+          age4T: 26, age4F: 9,
+          age5T: 35, age5F: 12,
+          age6Total: 36, age6Female: 16,
+          // Blank white cells for Semester 2 / School enrollment input
+          enrolled6Total: '', enrolled6Female: '',
+          age7T: 28, age7F: 15,
+          age8T: 28, age8F: 14,
+          age9T: 35, age9F: 20,
+          age10T: 32, age10F: 18,
+          age11T: 28, age11F: 12,
+          // Table 11 exact census
+          age6_11Total: 223, age6_11Female: 111,
+          inPrimary6_11Total: '', inPrimary6_11Female: '',
+          age12T: 33, age12F: 14,
+          age13T: 30, age13F: 7,
+          age14T: 28, age14F: 12,
+          age12_14Total: 91, age12_14Female: 33,
+          inPrimary12_14Total: '', inPrimary12_14Female: '',
+          inSecondary12_14Total: '', inSecondary12_14Female: '',
+          totalStudentsG1_6T: '', totalStudentsG1_6F: '',
+          // Page 4 Table 2 Census 15+
+          age15T: 20, age15F: 12,
+          age16T: 31, age16F: 15,
+          age17T: 28, age17F: 17,
+          age18T: 22, age18F: 11,
+          age19_25T: 204, age19_25F: 98,
+          age26_45T: 550, age26_45F: 262,
+          age46PlusT: 378, age46PlusF: 205,
+          familiesCount: 323
+        },
+        {
+          name: 'មុខឈ្នាង',
+          age0T: 4, age0F: 2,
+          age1T: 5, age1F: 2,
+          age2T: 10, age2F: 7,
+          age3T: 2, age3F: 2,
+          age4T: 7, age4F: 4,
+          age5T: 9, age5F: 7,
+          age6Total: 5, age6Female: 2,
+          // Blank white cells for Semester 2 / School enrollment input
+          enrolled6Total: '', enrolled6Female: '',
+          age7T: 9, age7F: 6,
+          age8T: 11, age8F: 5,
+          age9T: 7, age9F: 3,
+          age10T: 9, age10F: 5,
+          age11T: 6, age11F: 3,
+          // Table 11 exact census
+          age6_11Total: 52, age6_11Female: 26,
+          inPrimary6_11Total: '', inPrimary6_11Female: '',
+          age12T: 4, age12F: 3,
+          age13T: 9, age13F: 3,
+          age14T: 4, age14F: 1,
+          age12_14Total: 17, age12_14Female: 7,
+          inPrimary12_14Total: '', inPrimary12_14Female: '',
+          inSecondary12_14Total: '', inSecondary12_14Female: '',
+          totalStudentsG1_6T: '', totalStudentsG1_6F: '',
+          // Page 4 Table 2 Census 15+
+          age15T: 6, age15F: 2,
+          age16T: 3, age16F: 1,
+          age17T: 8, age17F: 4,
+          age18T: 3, age18F: 1,
+          age19_25T: 51, age19_25F: 20,
+          age26_45T: 130, age26_45F: 73,
+          age46PlusT: 84, age46PlusF: 45,
+          familiesCount: 77
+        }
+      ],
+      gradeStats: [
+        { grade: 'ថ្នាក់ទី ១', newPromotedTotal: 37, newPromotedFemale: 18, repeaterTotal: 0, repeaterFemale: 0 },
+        { grade: 'ថ្នាក់ទី ២', newPromotedTotal: 22, newPromotedFemale: 12, repeaterTotal: 0, repeaterFemale: 0 },
+        { grade: 'ថ្នាក់ទី ៣', newPromotedTotal: 48, newPromotedFemale: 22, repeaterTotal: 0, repeaterFemale: 0 },
+        { grade: 'ថ្នាក់ទី ៤', newPromotedTotal: 48, newPromotedFemale: 25, repeaterTotal: 0, repeaterFemale: 0 },
+        { grade: 'ថ្នាក់ទី ៥', newPromotedTotal: 48, newPromotedFemale: 23, repeaterTotal: 0, repeaterFemale: 0 },
+        { grade: 'ថ្នាក់ទី ៦', newPromotedTotal: 51, newPromotedFemale: 24, repeaterTotal: 0, repeaterFemale: 0 }
+      ],
+      // Semester 2 End Verification (Indicators 2.1 & 2.2)
+      template1_2: {
+        prevYearTotalStudents: 249,
+        promotedStudents: 241,
+        repeaterStudents: 0,
+        dropoutStudents: 8,
+        // Current year left ready for Semester 2 End input
+        currTotalStudents: '',
+        currPromoted: '',
+        currRepeaters: '',
+        currDropouts: ''
+      },
+      template2_1: {
+        requiredDays: 180,
+        actualTeachingDays: 175
+      }
+    };
+<!-- ... existing code ... -->
+      // Default Template 1.1: Exact Official 4 Pages (Page 1 Age x Grade, Page 2 Table 9, Page 3 Table 11, Page 4 Census)
+      const t10 = computeTable10Totals();
+      const t11 = computeTable11Totals();
+
+      container.innerHTML = `
+        <!-- Semester 2 Reminder Banner -->
+        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+          <i class="fa-solid fa-calendar-check text-amber-600 text-sm mt-0.5"></i>
+          <div>
+            <strong>ចំណាំសម្រាប់ឆមាសទី ២៖</strong> ប្រអប់ពណ៌សដែលទុកចន្លោះទទេ (ឧ. <em>០៦ឆ្នាំ បានចូលរៀន</em> ក្នុងតារាង ៩ និង <em>បានចូលរៀនបឋម/មធ្យម</em> ក្នុងតារាង ១១) គឺទុកសម្រាប់បងបញ្ចូលទិន្នន័យជាក់ស្តែងពេល <strong>ឆមាសទី ២ ចប់</strong>។ តួលេខជំរឿនទាំងអស់ត្រូវបានបញ្ចូលតាមឯកសារ PDF ផ្លូវការរួចរាល់ហើយ។
+          </div>
+        </div>
+
+        <!-- TABLE 9 (PDF Page 2) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h3 class="text-sm font-bold text-moeys-navy">
+                តារាង ៩៖ ស្ថិតិកុមារអាយុពី ០១ឆ្នាំ ដល់ ០៦ឆ្នាំ នៅក្នុង និង ក្រៅសាលារៀន (ទំព័រទី ២)
+              </h3>
+              <p class="text-[11px] text-slate-500">ទិន្នន័យជំរឿនដើម (២០២៦) • ប្រអប់ពណ៌ស (០៦ឆ្នាំ បានចូលរៀន) ទុកសម្រាប់បញ្ចូលពេលឆមាសទី ២ ចប់</p>
+            </div>
+            <button type="button" onclick="addVillageRow()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-moeys-primary border border-blue-200 text-xs font-bold flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> បន្ថែមភូមិ
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-2 text-left">ភូមិ</th>
+                  <th class="p-2 text-center">០ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center">១ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center">២ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center">៣ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center">៤ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center">៥ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center bg-blue-50 text-moeys-navy">៦ឆ្នាំ ចំនួន<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center bg-amber-50 text-amber-900">៦ឆ្នាំ បានចូលរៀន<br>(សរុប)</th>
+                  <th class="p-2 text-center bg-amber-50 text-amber-900">៦ឆ្នាំ បានចូលរៀន<br>(ស្រី)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${backendState.villages.map((v, idx) => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="p-1.5 font-bold text-slate-800">${v.name}</td>
+                    <td class="p-1.5 text-center">${v.age0T} / ${v.age0F}</td>
+                    <td class="p-1.5 text-center">${v.age1T} / ${v.age1F}</td>
+                    <td class="p-1.5 text-center">${v.age2T} / ${v.age2F}</td>
+                    <td class="p-1.5 text-center">${v.age3T} / ${v.age3F}</td>
+                    <td class="p-1.5 text-center">${v.age4T} / ${v.age4F}</td>
+                    <td class="p-1.5 text-center">${v.age5T} / ${v.age5F}</td>
+                    <td class="p-1.5 text-center font-bold bg-blue-50/50 text-moeys-navy">${v.age6Total} / ${v.age6Female}</td>
+                    <td class="p-1.5 w-20 bg-amber-50/40"><input type="number" min="0" placeholder="ទទេ" value="${v.enrolled6Total === '' ? '' : v.enrolled6Total}" oninput="updateVillageField(${idx}, 'enrolled6Total', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border-2 border-dashed border-amber-400 bg-white text-center font-bold text-moeys-navy" /></td>
+                    <td class="p-1.5 w-20 bg-amber-50/40"><input type="number" min="0" placeholder="ទទេ" value="${v.enrolled6Female === '' ? '' : v.enrolled6Female}" oninput="updateVillageField(${idx}, 'enrolled6Female', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border-2 border-dashed border-amber-400 bg-white text-center font-bold text-moeys-navy" /></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div id="liveT10SummaryText" class="bg-blue-50/80 border border-blue-200 rounded-xl px-3.5 py-2.5 text-xs text-moeys-navy">
+            សរុបកុមារអាយុ ៦ឆ្នាំក្នុងភូមិ៖ <strong>${t10.sum.age6Total}</strong> (ស្រី ${t10.sum.age6Female}) • អាយុ ៦ឆ្នាំបានចូលរៀន៖ <strong>${t10.sum.allEnrolled6Total}</strong> (<strong>${formatPct(t10.rawRatioPct)}</strong>)
+          </div>
+        </div>
+
+        <!-- TABLE 11 (PDF Page 3) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 space-y-3">
+          <div class="border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-bold text-moeys-navy">
+              តារាង ១១៖ ស្ថិតិកុមារអាយុពី ០៦ឆ្នាំ ដល់ ១៤ឆ្នាំ នៅក្នុង និង ក្រៅសាលារៀន (ទំព័រទី ៣)
+            </h3>
+            <p class="text-[11px] text-slate-500">ចំនួនកុមារទាញពីជំរឿនដើម (២០២៦) • ប្រអប់ពណ៌សទុកសម្រាប់បញ្ចូលពេលឆមាសទី ២ ចប់</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-2 text-left">ភូមិ</th>
+                  <th class="p-2 text-center">៦-១១ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center bg-amber-50">ចូលបឋម ៦-១១<br>(សរុប / ស្រី)</th>
+                  <th class="p-2 text-center">១២-១៤ឆ្នាំ<br>(ស/ស្រី)</th>
+                  <th class="p-2 text-center bg-amber-50">បឋម ១២-១៤<br>(សរុប / ស្រី)</th>
+                  <th class="p-2 text-center bg-amber-50">មធ្យម ១២-១៤<br>(សរុប / ស្រី)</th>
+                  <th class="p-2 text-center bg-amber-50">សិស្សថ្នាក់ទី១-៦<br>(សរុប / ស្រី)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${backendState.villages.map((v, idx) => `
+                  <tr>
+                    <td class="p-1.5 font-bold text-slate-800">${v.name}</td>
+                    <td class="p-1.5 text-center font-semibold">${v.age6_11Total} / ${v.age6_11Female}</td>
+                    <td class="p-1.5 w-28 bg-amber-50/40">
+                      <div class="flex gap-1">
+                        <input type="number" min="0" placeholder="ស" value="${v.inPrimary6_11Total === '' ? '' : v.inPrimary6_11Total}" oninput="updateVillageField(${idx}, 'inPrimary6_11Total', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                        <input type="number" min="0" placeholder="ស្រី" value="${v.inPrimary6_11Female === '' ? '' : v.inPrimary6_11Female}" oninput="updateVillageField(${idx}, 'inPrimary6_11Female', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                      </div>
+                    </td>
+                    <td class="p-1.5 text-center font-semibold">${v.age12_14Total} / ${v.age12_14Female}</td>
+                    <td class="p-1.5 w-28 bg-amber-50/40">
+                      <div class="flex gap-1">
+                        <input type="number" min="0" placeholder="ស" value="${v.inPrimary12_14Total === '' ? '' : v.inPrimary12_14Total}" oninput="updateVillageField(${idx}, 'inPrimary12_14Total', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                        <input type="number" min="0" placeholder="ស្រី" value="${v.inPrimary12_14Female === '' ? '' : v.inPrimary12_14Female}" oninput="updateVillageField(${idx}, 'inPrimary12_14Female', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                      </div>
+                    </td>
+                    <td class="p-1.5 w-28 bg-amber-50/40">
+                      <div class="flex gap-1">
+                        <input type="number" min="0" placeholder="ស" value="${v.inSecondary12_14Total === '' ? '' : v.inSecondary12_14Total}" oninput="updateVillageField(${idx}, 'inSecondary12_14Total', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                        <input type="number" min="0" placeholder="ស្រី" value="${v.inSecondary12_14Female === '' ? '' : v.inSecondary12_14Female}" oninput="updateVillageField(${idx}, 'inSecondary12_14Female', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                      </div>
+                    </td>
+                    <td class="p-1.5 w-28 bg-amber-50/40">
+                      <div class="flex gap-1">
+                        <input type="number" min="0" placeholder="ស" value="${v.totalStudentsG1_6T === '' ? '' : v.totalStudentsG1_6T}" oninput="updateVillageField(${idx}, 'totalStudentsG1_6T', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                        <input type="number" min="0" placeholder="ស្រី" value="${v.totalStudentsG1_6F === '' ? '' : v.totalStudentsG1_6F}" oninput="updateVillageField(${idx}, 'totalStudentsG1_6F', this.value)" class="w-1/2 px-1 py-1.5 rounded border-2 border-dashed border-amber-400 bg-white text-center" />
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div id="liveT11SummaryText" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700">
+            សរុបកុមារអាយុ ០៦-១៤ឆ្នាំ៖ <strong>${t11.sum.c13}</strong> (ស្រី ${t11.sum.c14}) • បានចូលរៀនសរុប (បឋម+មធ្យម)៖ <strong>${t11.sum.c15}</strong> (ស្រី ${t11.sum.c16})
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBackendPreview() {
+      const area = document.getElementById('printableDocumentArea');
+      if (!area) return;
+
+      const m = backendState.meta || DEFAULT_BACKEND_DATA.meta;
+      const showStamp = Boolean(document.getElementById('toggleOfficialStamp')?.checked ?? true);
+      const t11 = computeTable11Totals();
+
+      const stampHtml = showStamp ? `
+        <div class="relative inline-flex flex-col items-center mt-1 select-none">
+          <svg class="w-28 h-28 opacity-85" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="64" fill="none" stroke="#dc2626" stroke-width="2.5" />
+            <circle cx="70" cy="70" r="58" fill="none" stroke="#dc2626" stroke-width="1" />
+            <path id="moeysTopArc" d="M 20,70 A 50,50 0 1,1 120,70" fill="none" />
+            <path id="moeysBotArc" d="M 120,70 A 50,50 0 1,1 20,70" fill="none" />
+            <text fill="#dc2626" font-size="9.5" font-weight="bold" font-family="Battambang, serif">
+              <textPath href="#moeysTopArc" startOffset="50%" text-anchor="middle">ក្រសួងអប់រំ យុវជន និងកីឡា</textPath>
+            </text>
+            <text fill="#dc2626" font-size="9" font-weight="bold" font-family="Battambang, serif">
+              <textPath href="#moeysBotArc" startOffset="50%" text-anchor="middle">${m.schoolName}</textPath>
+            </text>
+            <path d="M46 84 h48 v5 H46 z M52 76 h36 v8 H52 z M67 48 l3 -7 l3 7 v28 h-6 z M56 58 l2.5 -5 l2.5 5 v18 h-5 z M79 58 l2.5 -5 l2.5 5 v18 h-5 z" fill="#dc2626" />
+          </svg>
+          <svg class="w-28 h-10 -mt-10 ml-10" viewBox="0 0 120 40">
+            <path d="M12 28 C 28 8, 36 32, 46 22 C 54 14, 62 28, 74 20 C 84 12, 92 26, 108 16 M 18 32 L 96 29" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+      ` : `<div class="h-24"></div>`;
+
+      const signatureBlock = `
+        <div class="grid grid-cols-2 gap-6 mt-5 pt-2 text-xs font-battambang">
+          <div class="text-center">
+            <div class="font-bold">បានឃើញ និងឯកភាព</div>
+            <div class="font-bold mt-0.5">នាយកសាលា</div>
+            ${stampHtml}
+          </div>
+          <div class="text-center">
+            <div>${m.lunarDate || ''}</div>
+            <div class="mt-0.5">${m.dateLine || ''}</div>
+            <div class="font-bold mt-1">អ្នកធ្វើតារាង</div>
+            <div class="font-bold mt-10 text-sm">${m.preparer || ''}</div>
+          </div>
+        </div>
+      `;
+
+      const officialHeader = `
+        <div class="flex justify-between items-start text-xs font-battambang">
+          <div class="space-y-0.5 font-bold">
+            <div>ក្រសួងអប់រំ យុវជន និងកីឡា</div>
+            <div>មន្ទីរអប់រំ យុវជន និងកីឡា ${m.province}</div>
+            <div>កម្រងសាលារៀន ${m.cluster}</div>
+            <div>${m.schoolName} (${m.schoolCode})</div>
+          </div>
+          <div class="text-center">
+            <div class="font-moul text-sm">ព្រះរាជាណាចក្រកម្ពុជា</div>
+            <div class="font-moul text-xs mt-0.5">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+            <div class="text-xs tracking-widest mt-0.5">*******</div>
+          </div>
+        </div>
+      `;
+
+      // Page 1: Exact Age x Grade Totals
+      const ageRows = backendState.ageGradeStats || DEFAULT_BACKEND_DATA.ageGradeStats;
+      const agTotals = { g1nT: 0, g1nF: 0, g1rT: 0, g1rF: 0, g2nT: 0, g2nF: 0, g2rT: 0, g2rF: 0, g3nT: 0, g3nF: 0, g3rT: 0, g3rF: 0, g4nT: 0, g4nF: 0, g4rT: 0, g4rF: 0, g5nT: 0, g5nF: 0, g5rT: 0, g5rF: 0, g6nT: 0, g6nF: 0, g6rT: 0, g6rF: 0 };
+      ageRows.forEach(r => {
+        Object.keys(agTotals).forEach(k => { agTotals[k] += safeNumber(r[k], 0); });
+      });
+
+      // Page 2: Table 9 totals + bar chart data
+      const vList = backendState.villages || DEFAULT_BACKEND_DATA.villages;
+      const t9Sum = vList.reduce((a, v) => {
+        a.a0T += safeNumber(v.age0T, 0); a.a0F += safeNumber(v.age0F, 0);
+        a.a1T += safeNumber(v.age1T, 0); a.a1F += safeNumber(v.age1F, 0);
+        a.a2T += safeNumber(v.age2T, 0); a.a2F += safeNumber(v.age2F, 0);
+        a.a3T += safeNumber(v.age3T, 0); a.a3F += safeNumber(v.age3F, 0);
+        a.a4T += safeNumber(v.age4T, 0); a.a4F += safeNumber(v.age4F, 0);
+        a.a5T += safeNumber(v.age5T, 0); a.a5F += safeNumber(v.age5F, 0);
+        a.a6T += safeNumber(v.age6Total, 0); a.a6F += safeNumber(v.age6Female, 0);
+        a.e6T += safeNumber(v.enrolled6Total, 0); a.e6F += safeNumber(v.enrolled6Female, 0);
+        return a;
+      }, { a0T: 0, a0F: 0, a1T: 0, a1F: 0, a2T: 0, a2F: 0, a3T: 0, a3F: 0, a4T: 0, a4F: 0, a5T: 0, a5F: 0, a6T: 0, a6F: 0, e6T: 0, e6F: 0 });
+
+      const maxBar = Math.max(40, ...vList.map(v => safeNumber(v.age6Total, 0)));
+
+      area.innerHTML = `
+        <!-- ===================== PAGE 1 ===================== -->
+        <div class="space-y-4">
+          ${officialHeader}
+          <div class="text-center font-bold text-sm font-battambang">
+            ស្ថិតិសិស្សថ្មី សិស្សឡើងថ្នាក់ និងសិស្សត្រួតថ្នាក់ ក្នុងឆ្នាំសិក្សា ${m.academicYear}
+          </div>
+
+          <table class="moeys-doc-table">
+            <thead>
+              <tr>
+                <th rowspan="3">អាយុ<br>(ឆ្នាំ)</th>
+                <th colspan="4">ថ្នាក់ទី ១</th>
+                <th colspan="4">ថ្នាក់ទី ២</th>
+                <th colspan="4">ថ្នាក់ទី ៣</th>
+                <th colspan="4">ថ្នាក់ទី ៤</th>
+                <th colspan="4">ថ្នាក់ទី ៥</th>
+                <th colspan="4">ថ្នាក់ទី ៦</th>
+                <th colspan="4">សរុបរួម</th>
+              </tr>
+              <tr>
+                <th colspan="2">ថ្មី</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ឡើង</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ឡើង</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ឡើង</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ឡើង</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ឡើង</th><th colspan="2">ត្រួត</th>
+                <th colspan="2">ថ្មី/ឡើង</th><th colspan="2">ត្រួត</th>
+              </tr>
+              <tr>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ageRows.map(r => {
+                const rowNT = r.g1nT + r.g2nT + r.g3nT + r.g4nT + r.g5nT + r.g6nT;
+                const rowNF = r.g1nF + r.g2nF + r.g3nF + r.g4nF + r.g5nF + r.g6nF;
+                const rowRT = r.g1rT + r.g2rT + r.g3rT + r.g4rT + r.g5rT + r.g6rT;
+                const rowRF = r.g1rF + r.g2rF + r.g3rF + r.g4rF + r.g5rF + r.g6rF;
+                return `
+                  <tr>
+                    <td class="font-bold">${r.age}</td>
+                    <td>${r.g1nT}</td><td>${r.g1nF}</td><td>${r.g1rT}</td><td>${r.g1rF}</td>
+                    <td>${r.g2nT}</td><td>${r.g2nF}</td><td>${r.g2rT}</td><td>${r.g2rF}</td>
+                    <td>${r.g3nT}</td><td>${r.g3nF}</td><td>${r.g3rT}</td><td>${r.g3rF}</td>
+                    <td>${r.g4nT}</td><td>${r.g4nF}</td><td>${r.g4rT}</td><td>${r.g4rF}</td>
+                    <td>${r.g5nT}</td><td>${r.g5nF}</td><td>${r.g5rT}</td><td>${r.g5rF}</td>
+                    <td>${r.g6nT}</td><td>${r.g6nF}</td><td>${r.g6rT}</td><td>${r.g6rF}</td>
+                    <td class="font-bold">${rowNT}</td><td class="font-bold">${rowNF}</td>
+                    <td class="font-bold">${rowRT}</td><td class="font-bold">${rowRF}</td>
+                  </tr>
+                `;
+              }).join('')}
+              <tr class="total-row">
+                <td>សរុប</td>
+                <td>${agTotals.g1nT}</td><td>${agTotals.g1nF}</td><td>${agTotals.g1rT}</td><td>${agTotals.g1rF}</td>
+                <td>${agTotals.g2nT}</td><td>${agTotals.g2nF}</td><td>${agTotals.g2rT}</td><td>${agTotals.g2rF}</td>
+                <td>${agTotals.g3nT}</td><td>${agTotals.g3nF}</td><td>${agTotals.g3rT}</td><td>${agTotals.g3rF}</td>
+                <td>${agTotals.g4nT}</td><td>${agTotals.g4nF}</td><td>${agTotals.g4rT}</td><td>${agTotals.g4rF}</td>
+                <td>${agTotals.g5nT}</td><td>${agTotals.g5nF}</td><td>${agTotals.g5rT}</td><td>${agTotals.g5rF}</td>
+                <td>${agTotals.g6nT}</td><td>${agTotals.g6nF}</td><td>${agTotals.g6rT}</td><td>${agTotals.g6rF}</td>
+                <td>${agTotals.g1nT + agTotals.g2nT + agTotals.g3nT + agTotals.g4nT + agTotals.g5nT + agTotals.g6nT}</td>
+                <td>${agTotals.g1nF + agTotals.g2nF + agTotals.g3nF + agTotals.g4nF + agTotals.g5nF + agTotals.g6nF}</td>
+                <td>${agTotals.g1rT + agTotals.g2rT + agTotals.g3rT + agTotals.g4rT + agTotals.g5rT + agTotals.g6rT}</td>
+                <td>${agTotals.g1rF + agTotals.g2rF + agTotals.g3rF + agTotals.g4rF + agTotals.g5rF + agTotals.g6rF}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          ${signatureBlock}
+        </div>
+
+        <!-- ===================== PAGE 2 ===================== -->
+        <div class="print-page-break mt-8 pt-6 border-t-2 border-dashed border-slate-300 space-y-4">
+          <div class="text-xs font-battambang font-bold">
+            ៩. ស្ថិតិកុមារអាយុពី ០១ឆ្នាំ ដល់ ០៦ឆ្នាំ នៅក្នុង និង ក្រៅសាលារៀន — ប.ស រោគ (${m.schoolCode})
+          </div>
+          <div class="text-[10.5px] font-battambang text-slate-600 -mt-2">
+            ចំនួនកុមារទាញដោយស្វ័យប្រវត្តិពីសន្លឹក «ជំរឿនដើម (២០២៦)» • ប្រអប់ពណ៌ស (០៦ឆ្នាំ បានចូលរៀន) សម្រាប់បញ្ចូលទិន្នន័យសាលាពេលឆមាសទី ២ ចប់
+          </div>
+
+          <table class="moeys-doc-table">
+            <thead>
+              <tr>
+                <th rowspan="2">ល.រ</th>
+                <th rowspan="2">ភូមិ</th>
+                <th colspan="2">០ឆ្នាំ</th>
+                <th colspan="2">០១ឆ្នាំ</th>
+                <th colspan="2">០២ឆ្នាំ</th>
+                <th colspan="2">០៣ឆ្នាំ</th>
+                <th colspan="2">០៤ឆ្នាំ</th>
+                <th colspan="2">០៥ឆ្នាំ</th>
+                <th colspan="4">០៦ឆ្នាំ</th>
+              </tr>
+              <tr>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>សរុប</th><th>ស្រី</th>
+                <th>ចំនួនសរុប</th><th>ចំនួនស្រី</th>
+                <th style="background:#fff">បានចូលរៀន ស</th><th style="background:#fff">បានចូលរៀន ស្រី</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${vList.map((v, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td class="text-left font-semibold">${v.name}</td>
+                  <td>${v.age0T}</td><td>${v.age0F}</td>
+                  <td>${v.age1T}</td><td>${v.age1F}</td>
+                  <td>${v.age2T}</td><td>${v.age2F}</td>
+                  <td>${v.age3T}</td><td>${v.age3F}</td>
+                  <td>${v.age4T}</td><td>${v.age4F}</td>
+                  <td>${v.age5T}</td><td>${v.age5F}</td>
+                  <td class="font-bold">${v.age6Total}</td><td class="font-bold">${v.age6Female}</td>
+                  <td style="background:#ffffff; min-width:48px;">${v.enrolled6Total === '' ? '' : v.enrolled6Total}</td>
+                  <td style="background:#ffffff; min-width:48px;">${v.enrolled6Female === '' ? '' : v.enrolled6Female}</td>
+                </tr>
+              `).join('')}
+              <tr class="total-row">
+                <td colspan="2">សរុប</td>
+                <td>${t9Sum.a0T}</td><td>${t9Sum.a0F}</td>
+                <td>${t9Sum.a1T}</td><td>${t9Sum.a1F}</td>
+                <td>${t9Sum.a2T}</td><td>${t9Sum.a2F}</td>
+                <td>${t9Sum.a3T}</td><td>${t9Sum.a3F}</td>
+                <td>${t9Sum.a4T}</td><td>${t9Sum.a4F}</td>
+                <td>${t9Sum.a5T}</td><td>${t9Sum.a5F}</td>
+                <td>${t9Sum.a6T}</td><td>${t9Sum.a6F}</td>
+                <td>${t9Sum.e6T}</td><td>${t9Sum.e6F}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Clean Bar Chart for 6-year-olds -->
+          <div class="border border-slate-300 rounded-lg p-4 bg-white">
+            <div class="text-center font-bold text-xs font-battambang mb-3">
+              ចំនួនកុមារអាយុ ០៦ឆ្នាំ ត្រៀមចូលថ្នាក់ទី១ (សរុប និង ស្រី)
+            </div>
+            <div class="flex items-end justify-around h-44 px-8 border-b border-l border-slate-400 relative">
+              ${vList.map(v => {
+                const hTot = Math.round((safeNumber(v.age6Total, 0) / maxBar) * 140);
+                const hFem = Math.round((safeNumber(v.age6Female, 0) / maxBar) * 140);
+                return `
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="flex items-end gap-2">
+                      <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-bold text-blue-800">${v.age6Total}</span>
+                        <div class="w-12 rounded-t bg-blue-600" style="height:${hTot}px;"></div>
+                      </div>
+                      <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-bold text-rose-700">${v.age6Female}</span>
+                        <div class="w-12 rounded-t bg-rose-500" style="height:${hFem}px;"></div>
+                      </div>
+                    </div>
+                    <div class="text-xs font-battambang font-bold mt-1">${v.name}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex justify-center gap-6 mt-3 text-[11px] font-battambang">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-600 inline-block"></span>សរុប</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span>ស្រី</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== PAGE 3 ===================== -->
+        <div class="print-page-break mt-8 pt-6 border-t-2 border-dashed border-slate-300 space-y-4">
+          <div class="text-xs font-battambang font-bold">
+            ១១. ស្ថិតិកុមារអាយុពី ០៦ឆ្នាំ ដល់ ១៤ឆ្នាំ នៅក្នុង និង ក្រៅសាលារៀន — ប.ស រោគ (${m.schoolCode})
+          </div>
+          <div class="text-[10.5px] font-battambang text-slate-600 -mt-2">
+            ចំនួនកុមារ ០៦-១៤ឆ្នាំ គណនាស្វ័យប្រវត្តិពីសន្លឹក «ជំរឿនដើម (២០២៦)» • ប្រអប់ពណ៌សសម្រាប់បញ្ចូលទិន្នន័យសិស្សសាលាពេលឆមាសទី ២ ចប់
+          </div>
+
+          <table class="moeys-doc-table">
+            <thead>
+              <tr>
+                <th rowspan="3">ល.រ</th>
+                <th rowspan="3">ភូមិ</th>
+                <th colspan="4">០៦ ដល់ ១១ ឆ្នាំ</th>
+                <th colspan="6">១២ ដល់ ១៤ ឆ្នាំ</th>
+                <th colspan="6">០៦ ដល់ ១៤ ឆ្នាំ (គណនាស្វ័យប្រវត្តិ)</th>
+                <th colspan="2">សិស្សសរុប ថ្នាក់ទី១-៦</th>
+              </tr>
+              <tr>
+                <th colspan="2">ចំនួនកុមារ</th>
+                <th colspan="2" style="background:#fff">បានចូលរៀន</th>
+                <th colspan="2">ចំនួនកុមារ</th>
+                <th colspan="2" style="background:#fff">បឋមសិក្សា</th>
+                <th colspan="2" style="background:#fff">មធ្យមសិក្សា</th>
+                <th colspan="2">ចំនួនកុមារ</th>
+                <th colspan="2">បានចូលរៀន</th>
+                <th colspan="2">% ចូលរៀន</th>
+                <th rowspan="2" style="background:#fff">សរុប</th>
+                <th rowspan="2" style="background:#fff">ស្រី</th>
+              </tr>
+              <tr>
+                <th>ស</th><th>ស្រី</th>
+                <th style="background:#fff">ស</th><th style="background:#fff">ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th style="background:#fff">ស</th><th style="background:#fff">ស្រី</th>
+                <th style="background:#fff">ស</th><th style="background:#fff">ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>% ស</th><th>% ស្រី</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${t11.rows.map((r, idx) => {
+                const v = vList[idx];
+                const pctT = (safeDivide(r.c15, r.c13, 0) * 100).toFixed(2) + '%';
+                const pctF = (safeDivide(r.c16, r.c14, 0) * 100).toFixed(2) + '%';
+                return `
+                  <tr>
+                    <td>${r.index}</td>
+                    <td class="text-left font-semibold">${r.name}</td>
+                    <td>${r.c3}</td><td>${r.c4}</td>
+                    <td style="background:#fff">${v.inPrimary6_11Total === '' ? '' : r.c5}</td>
+                    <td style="background:#fff">${v.inPrimary6_11Female === '' ? '' : r.c6}</td>
+                    <td>${r.c7}</td><td>${r.c8}</td>
+                    <td style="background:#fff">${v.inPrimary12_14Total === '' ? '' : r.c9}</td>
+                    <td style="background:#fff">${v.inPrimary12_14Female === '' ? '' : r.c10}</td>
+                    <td style="background:#fff">${v.inSecondary12_14Total === '' ? '' : r.c11}</td>
+                    <td style="background:#fff">${v.inSecondary12_14Female === '' ? '' : r.c12}</td>
+                    <td class="font-bold">${r.c13}</td><td class="font-bold">${r.c14}</td>
+                    <td>${r.c15}</td><td>${r.c16}</td>
+                    <td>${pctT}</td><td>${pctF}</td>
+                    <td style="background:#fff">${v.totalStudentsG1_6T === '' ? '' : v.totalStudentsG1_6T}</td>
+                    <td style="background:#fff">${v.totalStudentsG1_6F === '' ? '' : v.totalStudentsG1_6F}</td>
+                  </tr>
+                `;
+              }).join('')}
+              <tr class="total-row">
+                <td colspan="2">សរុប</td>
+                <td>${t11.sum.c3}</td><td>${t11.sum.c4}</td><td>${t11.sum.c5}</td><td>${t11.sum.c6}</td>
+                <td>${t11.sum.c7}</td><td>${t11.sum.c8}</td><td>${t11.sum.c9}</td><td>${t11.sum.c10}</td><td>${t11.sum.c11}</td><td>${t11.sum.c12}</td>
+                <td>${t11.sum.c13}</td><td>${t11.sum.c14}</td><td>${t11.sum.c15}</td><td>${t11.sum.c16}</td>
+                <td>${(safeDivide(t11.sum.c15, t11.sum.c13, 0) * 100).toFixed(2)}%</td>
+                <td>${(safeDivide(t11.sum.c16, t11.sum.c14, 0) * 100).toFixed(2)}%</td>
+                <td>0</td><td>0</td>
+              </tr>
+            </tbody>
+          </table>
+
+          ${signatureBlock}
+        </div>
+
+        <!-- ===================== PAGE 4 ===================== -->
+        <div class="print-page-break mt-8 pt-6 border-t-2 border-dashed border-slate-300 space-y-4">
+          <div class="text-center font-bold text-sm font-battambang">
+            ទិន្នន័យជំរឿនប្រជាជន ២០២៦ — ${m.schoolName} (ឆ្នាំសិក្សា ${m.academicYear})
+          </div>
+
+          <div class="font-bold text-xs font-battambang">តារាងទី១៖ ស្ថិតិកុមារតាមកម្រិតអាយុ ០ ដល់ ១១ ឆ្នាំ</div>
+          <table class="moeys-doc-table">
+            <thead>
+              <tr>
+                <th rowspan="2">ល.រ</th><th rowspan="2">ភូមិ</th>
+                <th colspan="2">០ឆ្នាំ</th><th colspan="2">១ឆ្នាំ</th><th colspan="2">២ឆ្នាំ</th>
+                <th colspan="2">សរុប (០-២)</th>
+                <th colspan="2">៣ឆ្នាំ</th><th colspan="2">៤ឆ្នាំ</th><th colspan="2">៥ឆ្នាំ</th>
+                <th colspan="2">សរុប (៣-៥)</th>
+                <th colspan="2">៦ឆ្នាំ</th><th colspan="2">៧ឆ្នាំ</th><th colspan="2">៨ឆ្នាំ</th>
+                <th colspan="2">៩ឆ្នាំ</th><th colspan="2">១០ឆ្នាំ</th><th colspan="2">១១ឆ្នាំ</th>
+                <th colspan="2">សរុប (៧-១១)</th>
+              </tr>
+              <tr>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${vList.map((v, idx) => {
+                const s02T = v.age0T + v.age1T + v.age2T; const s02F = v.age0F + v.age1F + v.age2F;
+                const s35T = v.age3T + v.age4T + v.age5T; const s35F = v.age3F + v.age4F + v.age5F;
+                const s711T = v.age7T + v.age8T + v.age9T + v.age10T + v.age11T;
+                const s711F = v.age7F + v.age8F + v.age9F + v.age10F + v.age11F;
+                return `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td class="text-left font-semibold">${v.name}</td>
+                    <td>${v.age0T}</td><td>${v.age0F}</td>
+                    <td>${v.age1T}</td><td>${v.age1F}</td>
+                    <td>${v.age2T}</td><td>${v.age2F}</td>
+                    <td class="font-bold">${s02T}</td><td class="font-bold">${s02F}</td>
+                    <td>${v.age3T}</td><td>${v.age3F}</td>
+                    <td>${v.age4T}</td><td>${v.age4F}</td>
+                    <td>${v.age5T}</td><td>${v.age5F}</td>
+                    <td class="font-bold">${s35T}</td><td class="font-bold">${s35F}</td>
+                    <td>${v.age6Total}</td><td>${v.age6Female}</td>
+                    <td>${v.age7T}</td><td>${v.age7F}</td>
+                    <td>${v.age8T}</td><td>${v.age8F}</td>
+                    <td>${v.age9T}</td><td>${v.age9F}</td>
+                    <td>${v.age10T}</td><td>${v.age10F}</td>
+                    <td>${v.age11T}</td><td>${v.age11F}</td>
+                    <td class="font-bold">${s711T}</td><td class="font-bold">${s711F}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div class="font-bold text-xs font-battambang mt-4">តារាងទី២៖ ស្ថិតិអាយុ ១២ ឆ្នាំឡើង, សរុបរួម និងចំនួនគូគ្រួសារ</div>
+          <table class="moeys-doc-table">
+            <thead>
+              <tr>
+                <th rowspan="2">ល.រ</th><th rowspan="2">ភូមិ</th>
+                <th colspan="2">១២ឆ្នាំ</th><th colspan="2">១៣ឆ្នាំ</th><th colspan="2">១៤ឆ្នាំ</th>
+                <th colspan="2">សរុប (១២-១៤)</th>
+                <th colspan="2">១៥ឆ្នាំ</th><th colspan="2">១៦ឆ្នាំ</th><th colspan="2">១៧ឆ្នាំ</th>
+                <th colspan="2">សរុប (១៥-១៧)</th>
+                <th colspan="2">សរុប (១៨+)</th>
+                <th colspan="2">សរុបរួម</th>
+                <th rowspan="2">ចំនួនគូគ្រួសារ</th>
+              </tr>
+              <tr>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th><th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+                <th>ស</th><th>ស្រី</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${vList.map((v, idx) => {
+                const s1214T = v.age12T + v.age13T + v.age14T; const s1214F = v.age12F + v.age13F + v.age14F;
+                const s1517T = v.age15T + v.age16T + v.age17T; const s1517F = v.age15F + v.age16F + v.age17F;
+                const s18T = v.age18T + v.age19_25T + v.age26_45T + v.age46PlusT;
+                const s18F = v.age18F + v.age19_25F + v.age26_45F + v.age46PlusF;
+                const grandT = v.age0T + v.age1T + v.age2T + v.age3T + v.age4T + v.age5T + v.age6Total + v.age7T + v.age8T + v.age9T + v.age10T + v.age11T + s1214T + s1517T + s18T;
+                const grandF = v.age0F + v.age1F + v.age2F + v.age3F + v.age4F + v.age5F + v.age6Female + v.age7F + v.age8F + v.age9F + v.age10F + v.age11F + s1214F + s1517F + s18F;
+                return `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td class="text-left font-semibold">${v.name}</td>
+                    <td>${v.age12T}</td><td>${v.age12F}</td>
+                    <td>${v.age13T}</td><td>${v.age13F}</td>
+                    <td>${v.age14T}</td><td>${v.age14F}</td>
+                    <td class="font-bold">${s1214T}</td><td class="font-bold">${s1214F}</td>
+                    <td>${v.age15T}</td><td>${v.age15F}</td>
+                    <td>${v.age16T}</td><td>${v.age16F}</td>
+                    <td>${v.age17T}</td><td>${v.age17F}</td>
+                    <td class="font-bold">${s1517T}</td><td class="font-bold">${s1517F}</td>
+                    <td class="font-bold">${s18T.toLocaleString()}</td><td class="font-bold">${s18F.toLocaleString()}</td>
+                    <td class="font-bold">${grandT.toLocaleString()}</td><td class="font-bold">${grandF.toLocaleString()}</td>
+                    <td class="font-bold">${v.familiesCount}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          ${signatureBlock}
+        </div>
+      `;
+    }
+<!-- ... existing code ... -->
+    window.onload = function () {
+      syncHeaderMetadata();
+      renderCurrentStep();
+      initBackendUI();
+    };
+  </script>
+</body>
+</html>
+
+  <script>
+    const STORAGE_KEY = 'annual_academic_results_v1';
+    const KHMER_DIGITS = ['១', '២', '៣', '៤', '៥', '៦'];
+
+    function createEmptyYear() {
+      return Array.from({ length: 6 }, (_, i) => ({
+        grade: i + 1,
+        aTotal: 0, aFemale: 0,
+        bTotal: 0, bFemale: 0,
+        passAvgTotal: 0, passAvgFemale: 0,
+        retestTotal: 0, retestFemale: 0,
+        repeatTotal: 0, repeatFemale: 0,
+        dropTotal: 0, dropFemale: 0
+      }));
+    }
+
+    const defaultCurrentYear = [
+      { grade: 1, aTotal: 31, aFemale: 15, bTotal: 31, bFemale: 15, passAvgTotal: 31, passAvgFemale: 15, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 0, dropFemale: 0 },
+      { grade: 2, aTotal: 43, aFemale: 22, bTotal: 42, bFemale: 21, passAvgTotal: 42, passAvgFemale: 21, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 1, dropFemale: 1 },
+      { grade: 3, aTotal: 42, aFemale: 21, bTotal: 42, bFemale: 21, passAvgTotal: 42, passAvgFemale: 21, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 0, dropFemale: 0 },
+      { grade: 4, aTotal: 50, aFemale: 23, bTotal: 49, bFemale: 23, passAvgTotal: 49, passAvgFemale: 23, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 1, dropFemale: 0 },
+      { grade: 5, aTotal: 49, aFemale: 20, bTotal: 47, bFemale: 20, passAvgTotal: 47, passAvgFemale: 20, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 2, dropFemale: 0 },
+      { grade: 6, aTotal: 34, aFemale: 17, bTotal: 30, bFemale: 15, passAvgTotal: 30, passAvgFemale: 15, retestTotal: 0, retestFemale: 0, repeatTotal: 0, repeatFemale: 0, dropTotal: 4, dropFemale: 2 }
+    ];
+
+    let appData = loadData();
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.prev) && Array.isArray(parsed.curr)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return {
+        prev: createEmptyYear(),
+        curr: JSON.parse(JSON.stringify(defaultCurrentYear))
+      };
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        const status = document.getElementById('save-status');
+        if (status) {
+          status.textContent = '✓ បានរក្សាទុកស្វ័យប្រវត្តិ';
+        }
+      } catch (e) {}
+    }
+
+    function setView(mode) {
+      const prevEl = document.getElementById('section-prev');
+      const currEl = document.getElementById('section-curr');
+      prevEl.classList.toggle('hidden', mode === 'curr');
+      currEl.classList.toggle('hidden', mode === 'prev');
+
+      const active = 'px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-900 shadow-sm transition';
+      const idle = 'px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-800 hover:bg-blue-700 text-white transition';
+      document.getElementById('btn-view-both').className = mode === 'both' ? active : idle;
+      document.getElementById('btn-view-prev').className = mode === 'prev' ? active : idle;
+      document.getElementById('btn-view-curr').className = mode === 'curr' ? active : idle;
+    }
+
+    function pctString(part, whole) {
+      if (!whole || whole <= 0) return '0%';
+      return Math.round((part / whole) * 100) + '%';
+    }
+
+    function calcYearTotals(rows) {
+      const t = {
+        aTotal: 0, aFemale: 0,
+        bTotal: 0, bFemale: 0,
+        passAvgTotal: 0, passAvgFemale: 0,
+        retestTotal: 0, retestFemale: 0,
+        passEndTotal: 0, passEndFemale: 0,
+        repeatTotal: 0, repeatFemale: 0,
+        dropTotal: 0, dropFemale: 0
+      };
+      rows.forEach(r => {
+        t.aTotal += r.aTotal;
+        t.aFemale += r.aFemale;
+        t.bTotal += r.bTotal;
+        t.bFemale += r.bFemale;
+        t.passAvgTotal += r.passAvgTotal;
+        t.passAvgFemale += r.passAvgFemale;
+        t.retestTotal += r.retestTotal;
+        t.retestFemale += r.retestFemale;
+        t.passEndTotal += (r.passAvgTotal + r.retestTotal);
+        t.passEndFemale += (r.passAvgFemale + r.retestFemale);
+        t.repeatTotal += r.repeatTotal;
+        t.repeatFemale += r.repeatFemale;
+        t.dropTotal += r.dropTotal;
+        t.dropFemale += r.dropFemale;
+      });
+      t.passPct = t.aTotal > 0 ? (t.passEndTotal / t.aTotal) * 100 : 0;
+      t.repeatPct = t.aTotal > 0 ? (t.repeatTotal / t.aTotal) * 100 : 0;
+      t.dropPct = t.aTotal > 0 ? (t.dropTotal / t.aTotal) * 100 : 0;
+      return t;
+    }
+
+    function renderTable(yearKey) {
+      const rows = appData[yearKey];
+      const tbody = document.getElementById(`tbody-${yearKey}`);
+      const tfoot = document.getElementById(`tfoot-${yearKey}`);
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const passEndT = r.passAvgTotal + r.retestTotal;
+        const passEndF = r.passAvgFemale + r.retestFemale;
+        return `
+          <tr class="hover:bg-blue-50/40 transition-colors">
+            <td class="border border-slate-300 p-1.5 text-center font-bold bg-slate-50">${KHMER_DIGITS[idx]}</td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.aTotal}" onchange="updateCell('${yearKey}', ${idx}, 'aTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.aFemale}" onchange="updateCell('${yearKey}', ${idx}, 'aFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.bTotal}" onchange="updateCell('${yearKey}', ${idx}, 'bTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.bFemale}" onchange="updateCell('${yearKey}', ${idx}, 'bFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.passAvgTotal}" onchange="updateCell('${yearKey}', ${idx}, 'passAvgTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.passAvgFemale}" onchange="updateCell('${yearKey}', ${idx}, 'passAvgFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.retestTotal}" onchange="updateCell('${yearKey}', ${idx}, 'retestTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1"><input type="number" min="0" value="${r.retestFemale}" onchange="updateCell('${yearKey}', ${idx}, 'retestFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1.5 text-center font-semibold bg-blue-50/70 text-blue-900">${passEndT}</td>
+            <td class="border border-slate-300 p-1.5 text-center font-semibold bg-blue-50/70 text-blue-900">${passEndF}</td>
+            <td class="border border-slate-300 p-1 bg-amber-50/40"><input type="number" min="0" value="${r.repeatTotal}" onchange="updateCell('${yearKey}', ${idx}, 'repeatTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1 bg-amber-50/40"><input type="number" min="0" value="${r.repeatFemale}" onchange="updateCell('${yearKey}', ${idx}, 'repeatFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1 bg-rose-50/40"><input type="number" min="0" value="${r.dropTotal}" onchange="updateCell('${yearKey}', ${idx}, 'dropTotal', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1 bg-rose-50/40"><input type="number" min="0" value="${r.dropFemale}" onchange="updateCell('${yearKey}', ${idx}, 'dropFemale', this.value)" class="table-input" /></td>
+            <td class="border border-slate-300 p-1.5 text-center font-semibold bg-emerald-50/60 text-emerald-800">${pctString(passEndT, r.aTotal)}</td>
+            <td class="border border-slate-300 p-1.5 text-center font-semibold bg-amber-50/60 text-amber-800">${pctString(r.repeatTotal, r.aTotal)}</td>
+            <td class="border border-slate-300 p-1.5 text-center font-semibold bg-rose-50/60 text-rose-800">${pctString(r.dropTotal, r.aTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const t = calcYearTotals(rows);
+      tfoot.innerHTML = `
+        <tr class="bg-slate-200/80">
+          <td class="border border-slate-300 p-2 text-center">សរុប</td>
+          <td class="border border-slate-300 p-2 text-center">${t.aTotal}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.aFemale}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.bTotal}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.bFemale}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.passAvgTotal}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.passAvgFemale}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.retestTotal}</td>
+          <td class="border border-slate-300 p-2 text-center">${t.retestFemale}</td>
+          <td class="border border-slate-300 p-2 text-center bg-blue-100 text-blue-900">${t.passEndTotal}</td>
+          <td class="border border-slate-300 p-2 text-center bg-blue-100 text-blue-900">${t.passEndFemale}</td>
+          <td class="border border-slate-300 p-2 text-center bg-amber-100 text-amber-900">${t.repeatTotal}</td>
+          <td class="border border-slate-300 p-2 text-center bg-amber-100 text-amber-900">${t.repeatFemale}</td>
+          <td class="border border-slate-300 p-2 text-center bg-rose-100 text-rose-900">${t.dropTotal}</td>
+          <td class="border border-slate-300 p-2 text-center bg-rose-100 text-rose-900">${t.dropFemale}</td>
+          <td class="border border-slate-300 p-2 text-center bg-emerald-100 text-emerald-900">${Math.round(t.passPct)}%</td>
+          <td class="border border-slate-300 p-2 text-center bg-amber-100 text-amber-900">${Math.round(t.repeatPct)}%</td>
+          <td class="border border-slate-300 p-2 text-center bg-rose-100 text-rose-900">${Math.round(t.dropPct)}%</td>
+        </tr>
+      `;
+    }
+
+    function updateCell(yearKey, idx, field, value) {
+      const num = Math.max(0, Math.floor(Number(value) || 0));
+      appData[yearKey][idx][field] = num;
+      saveData();
+      renderTable(yearKey);
+      renderComparison();
+    }
+
+    function renderComparison() {
+      const p = calcYearTotals(appData.prev);
+      const c = calcYearTotals(appData.curr);
+
+      const metrics = [
+        {
+          title: 'អត្រាបោះបង់ការសិក្សា (សូចនាករ ២.១)',
+          prevVal: p.dropPct,
+          currVal: c.dropPct,
+          prevCount: `${p.dropTotal} / ${p.aTotal} នាក់`,
+          currCount: `${c.dropTotal} / ${c.aTotal} នាក់`,
+          lowerIsBetter: true,
+          borderCls: 'border-rose-200',
+          bgCls: 'bg-rose-50/50',
+          titleCls: 'text-rose-900'
+        },
+        {
+          title: 'អត្រាត្រួតថ្នាក់ (សូចនាករ ២.២)',
+          prevVal: p.repeatPct,
+          currVal: c.repeatPct,
+          prevCount: `${p.repeatTotal} / ${p.aTotal} នាក់`,
+          currCount: `${c.repeatTotal} / ${c.aTotal} នាក់`,
+          lowerIsBetter: true,
+          borderCls: 'border-amber-200',
+          bgCls: 'bg-amber-50/50',
+          titleCls: 'text-amber-900'
+        },
+        {
+          title: 'អត្រាជាប់ចុងឆ្នាំ',
+          prevVal: p.passPct,
+          currVal: c.passPct,
+          prevCount: `${p.passEndTotal} / ${p.aTotal} នាក់`,
+          currCount: `${c.passEndTotal} / ${c.aTotal} នាក់`,
+          lowerIsBetter: false,
+          borderCls: 'border-emerald-200',
+          bgCls: 'bg-emerald-50/50',
+          titleCls: 'text-emerald-900'
+        }
+      ];
+
+      document.getElementById('comparison-cards').innerHTML = metrics.map(m => {
+        const diff = m.currVal - m.prevVal;
+        const absDiff = Math.abs(diff).toFixed(1);
+        let badgeHtml = '';
+
+        if (p.aTotal === 0) {
+          badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-semibold">សូមបញ្ចូលទិន្នន័យឆ្នាំមុនដើម្បីប្រៀបធៀប</span>`;
+        } else if (Math.abs(diff) < 0.05) {
+          badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-semibold">ស្មើគ្នា (0.0%)</span>`;
+        } else {
+          const isGood = m.lowerIsBetter ? diff < 0 : diff > 0;
+          const label = diff < 0 ? `ថយចុះ ${absDiff}%` : `កើនឡើង ${absDiff}%`;
+          const cls = isGood ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+          badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-full ${cls} font-bold">${label}</span>`;
+        }
+
+        return `
+          <div class="rounded-xl border ${m.borderCls} ${m.bgCls} p-4 space-y-3">
+            <h3 class="text-sm font-bold ${m.titleCls}">${m.title}</h3>
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200">
+                <div class="text-xs text-slate-500">ឆ្នាំមុន</div>
+                <div class="text-lg font-bold text-slate-800">${Math.round(m.prevVal)}%</div>
+                <div class="text-[11px] text-slate-500">${m.prevCount}</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200">
+                <div class="text-xs text-slate-500">ឆ្នាំបច្ចុប្បន្ន</div>
+                <div class="text-lg font-bold text-blue-900">${Math.round(m.currVal)}%</div>
+                <div class="text-[11px] text-slate-500">${m.currCount}</div>
+              </div>
+            </div>
+            <div class="pt-1 text-center">${badgeHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function confirmReset() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function performReset() {
+      appData = {
+        prev: createEmptyYear(),
+        curr: JSON.parse(JSON.stringify(defaultCurrentYear))
+      };
+      saveData();
+      renderTable('prev');
+      renderTable('curr');
+      renderComparison();
+      closeResetModal();
+    }
+
+    renderTable('prev');
+    renderTable('curr');
+    renderComparison();
+  </script>
+</body>
+</html>
