@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Names the product and credits the publisher. Deliberately carries no
+         edition year: the workbook is published per year, but this site serves
+         every uploaded year behind a selector. -->
+    <title>EMIS Dashboard, Ministry of Education, Youth and Sport</title>
+    <script type="module" crossorigin src="/assets/index-B8jjUU94.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/runtime-core.esm-bundler-BMGwBkAZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/runtime-dom.esm-bundler-CtlPKVSW.js">
+    <link rel="modulepreload" crossorigin href="/assets/adminApi-ClxxY5Vt.js">
+    <link rel="modulepreload" crossorigin href="/assets/Button-LCbRFVhy.js">
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-QNeQDcui.js">
+    <link rel="modulepreload" crossorigin href="/assets/x-DlyubkLZ.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DGtw_eUM.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f7f7f7;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 1200px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px 10px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #e8f0fe;
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafafa;
+    }
+
+    .left {
+      text-align: left;
+    }
+
+    input {
+      width: 70px;
+      padding: 4px;
+      text-align: center;
+    }
+
+    .total-row {
+      font-weight: bold;
+      background: #fff3cd;
+    }
+  </style>
+</head>
+<body>
+  <h2>Khmer School Enrollment Table</h2>
+
+  <div class="table-wrap">
+    <table id="schoolTable">
+      <thead>
+        <tr>
+          <th rowspan="3">ល.រ</th>
+          <th rowspan="3">ភូមិ</th>
+          <th colspan="2" rowspan="2">អាយុ៦ឆ្នាំក្នុងភូមិ</th>
+          <th colspan="6">សិស្សចុះឈ្មោះចូលរៀនថ្មីថ្នាក់ទី១</th>
+          <th colspan="4" rowspan="2">ផ្សេងៗ(ឯកជន)</th>
+          <th colspan="4" rowspan="2">អាយុ៦ឆ្នាំចូលរៀនសរុប</th>
+        </tr>
+        <tr>
+          <th rowspan="2">សរុប</th>
+          <th rowspan="2">ស្រី</th>
+          <th colspan="4">សិស្សអាយុ៦ឆ្នាំ បានចូលរៀន</th>
+        </tr>
+        <tr>
+          <th>សរុប</th>
+          <th>ស្រី</th>
+          <th>សរុប</th>
+          <th>%</th>
+          <th>ស្រី</th>
+          <th>%</th>
+          <th>សរុប</th>
+          <th>%</th>
+          <th>ស្រី</th>
+          <th>%</th>
+          <th>សរុប</th>
+          <th>%</th>
+          <th>ស្រី</th>
+          <th>%</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr data-row="1">
+          <td>1</td>
+          <td class="left">រោគ</td>
+          <td><input class="age-total" type="number" value="0"></td>
+          <td><input class="age-female" type="number" value="0"></td>
+          <td><input class="new-total" type="number" value="0"></td>
+          <td><input class="new-female" type="number" value="0"></td>
+          <td><input class="age-enrolled-total" type="number" value="0"></td>
+          <td class="pct pct-age-total">0%</td>
+          <td><input class="age-enrolled-female" type="number" value="0"></td>
+          <td class="pct pct-age-female">0%</td>
+          <td><input class="private-total" type="number" value="0"></td>
+          <td class="pct pct-private-total">0%</td>
+          <td><input class="private-female" type="number" value="0"></td>
+          <td class="pct pct-private-female">0%</td>
+          <td><input class="enrolled-total" type="number" value="0"></td>
+          <td class="pct pct-enrolled-total">0%</td>
+          <td><input class="enrolled-female" type="number" value="0"></td>
+          <td class="pct pct-enrolled-female">0%</td>
+        </tr>
+
+        <tr data-row="2">
+          <td>2</td>
+          <td class="left">មុខឈ្នាង</td>
+          <td><input class="age-total" type="number" value="0"></td>
+          <td><input class="age-female" type="number" value="0"></td>
+          <td><input class="new-total" type="number" value="0"></td>
+          <td><input class="new-female" type="number" value="0"></td>
+          <td><input class="age-enrolled-total" type="number" value="0"></td>
+          <td class="pct pct-age-total">0%</td>
+          <td><input class="age-enrolled-female" type="number" value="0"></td>
+          <td class="pct pct-age-female">0%</td>
+          <td><input class="private-total" type="number" value="0"></td>
+          <td class="pct pct-private-total">0%</td>
+          <td><input class="private-female" type="number" value="0"></td>
+          <td class="pct pct-private-female">0%</td>
+          <td><input class="enrolled-total" type="number" value="0"></td>
+          <td class="pct pct-enrolled-total">0%</td>
+          <td><input class="enrolled-female" type="number" value="0"></td>
+          <td class="pct pct-enrolled-female">0%</td>
+        </tr>
+
+        <tr class="total-row">
+          <td colspan="2">សរុប</td>
+          <td id="sum-age-total">0</td>
+          <td id="sum-age-female">0</td>
+          <td id="sum-new-total">0</td>
+          <td id="sum-new-female">0</td>
+          <td id="sum-age-enrolled-total">0</td>
+          <td id="sum-age-enrolled-total-pct">0%</td>
+          <td id="sum-age-enrolled-female">0</td>
+          <td id="sum-age-enrolled-female-pct">0%</td>
+          <td id="sum-private-total">0</td>
+          <td id="sum-private-total-pct">0%</td>
+          <td id="sum-private-female">0</td>
+          <td id="sum-private-female-pct">0%</td>
+          <td id="sum-enrolled-total">0</td>
+          <td id="sum-enrolled-total-pct">0%</td>
+          <td id="sum-enrolled-female">0</td>
+          <td id="sum-enrolled-female-pct">0%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    function toNumber(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function safePercent(numerator, denominator) {
+      if (!denominator) return "0%";
+      return ((numerator / denominator) * 100).toFixed(2) + "%";
+    }
+
+    function updateRow(row) {
+      const ageTotal = toNumber(row.querySelector('.age-total').value);
+      const ageFemale = toNumber(row.querySelector('.age-female').value);
+      const newTotal = toNumber(row.querySelector('.new-total').value);
+      const newFemale = toNumber(row.querySelector('.new-female').value);
+      const ageEnrolledTotal = toNumber(row.querySelector('.age-enrolled-total').value);
+      const ageEnrolledFemale = toNumber(row.querySelector('.age-enrolled-female').value);
+      const privateTotal = toNumber(row.querySelector('.private-total').value);
+      const privateFemale = toNumber(row.querySelector('.private-female').value);
+      const enrolledTotal = toNumber(row.querySelector('.enrolled-total').value);
+      const enrolledFemale = toNumber(row.querySelector('.enrolled-female').value);
+
+      row.querySelector('.pct-age-total').textContent = safePercent(ageEnrolledTotal, ageTotal);
+      row.querySelector('.pct-age-female').textContent = safePercent(ageEnrolledFemale, ageFemale);
+      row.querySelector('.pct-private-total').textContent = safePercent(privateTotal, newTotal);
+      row.querySelector('.pct-private-female').textContent = safePercent(privateFemale, newFemale);
+      row.querySelector('.pct-enrolled-total').textContent = safePercent(enrolledTotal, ageTotal);
+      row.querySelector('.pct-enrolled-female').textContent = safePercent(enrolledFemale, ageFemale);
+    }
+
+    function updateTotals() {
+      const rows = document.querySelectorAll('tbody tr[data-row]');
+      let sumAgeTotal = 0;
+      let sumAgeFemale = 0;
+      let sumNewTotal = 0;
+      let sumNewFemale = 0;
+      let sumAgeEnrolledTotal = 0;
+      let sumAgeEnrolledFemale = 0;
+      let sumPrivateTotal = 0;
+      let sumPrivateFemale = 0;
+      let sumEnrolledTotal = 0;
+      let sumEnrolledFemale = 0;
+
+      rows.forEach(row => {
+        sumAgeTotal += toNumber(row.querySelector('.age-total').value);
+        sumAgeFemale += toNumber(row.querySelector('.age-female').value);
+        sumNewTotal += toNumber(row.querySelector('.new-total').value);
+        sumNewFemale += toNumber(row.querySelector('.new-female').value);
+        sumAgeEnrolledTotal += toNumber(row.querySelector('.age-enrolled-total').value);
+        sumAgeEnrolledFemale += toNumber(row.querySelector('.age-enrolled-female').value);
+        sumPrivateTotal += toNumber(row.querySelector('.private-total').value);
+        sumPrivateFemale += toNumber(row.querySelector('.private-female').value);
+        sumEnrolledTotal += toNumber(row.querySelector('.enrolled-total').value);
+        sumEnrolledFemale += toNumber(row.querySelector('.enrolled-female').value);
+      });
+
+      document.getElementById('sum-age-total').textContent = sumAgeTotal;
+      document.getElementById('sum-age-female').textContent = sumAgeFemale;
+      document.getElementById('sum-new-total').textContent = sumNewTotal;
+      document.getElementById('sum-new-female').textContent = sumNewFemale;
+      document.getElementById('sum-age-enrolled-total').textContent = sumAgeEnrolledTotal;
+      document.getElementById('sum-age-enrolled-female').textContent = sumAgeEnrolledFemale;
+      document.getElementById('sum-private-total').textContent = sumPrivateTotal;
+      document.getElementById('sum-private-female').textContent = sumPrivateFemale;
+      document.getElementById('sum-enrolled-total').textContent = sumEnrolledTotal;
+      document.getElementById('sum-enrolled-female').textContent = sumEnrolledFemale;
+
+      document.getElementById('sum-age-enrolled-total-pct').textContent = safePercent(sumAgeEnrolledTotal, sumAgeTotal);
+      document.getElementById('sum-age-enrolled-female-pct').textContent = safePercent(sumAgeEnrolledFemale, sumAgeFemale);
+      document.getElementById('sum-private-total-pct').textContent = safePercent(sumPrivateTotal, sumNewTotal);
+      document.getElementById('sum-private-female-pct').textContent = safePercent(sumPrivateFemale, sumNewFemale);
+      document.getElementById('sum-enrolled-total-pct').textContent = safePercent(sumEnrolledTotal, sumAgeTotal);
+      document.getElementById('sum-enrolled-female-pct').textContent = safePercent(sumEnrolledFemale, sumAgeFemale);
+    }
+
+    function recalculate() {
+      document.querySelectorAll('tbody tr[data-row]').forEach(updateRow);
+      updateTotals();
+    }
+
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('input', recalculate);
+    });
+
+    recalculate();
+  </script>
+</body>
+</html>
+
+  </body>
+</html>
